@@ -1,0 +1,36 @@
+- name: 验证每个待安装或升级的节点可以从内网仓库取到已锁定的镜像
+  when: "deploy_transition is defined or inventory_hostname in groups['control_plane'] or (member.rc == 0 and (member.stdout | trim) == '')"
+  block:
+    - name: 通过受信 SSH 读取自建仓库的公开 CA 证书
+      when: "registry.mode == 'managed'"
+      delegate_to: master01
+      module: system.core.command
+      args:
+        argv: [base64, -w0, /etc/deploy-registry/ca.crt]
+      changed_when: false
+      register: registry_ca
+
+    - name: 仅对自建仓库启用专用 CA
+      when: "registry.mode == 'managed'"
+      module: system.core.command
+      args:
+        argv:
+          - /bin/bash
+          - /opt/deploy-k8s/image.sh
+          - trust
+          - "{{ registry.mode }}"
+          - "{{ registry.address }}"
+          - "{{ registry_ca.stdout | trim }}"
+
+    - name: 拉取本版本镜像到 k8s.io，逐项核对平台清单摘要
+      module: system.core.command
+      args:
+        argv:
+          - /bin/bash
+          - /opt/deploy-k8s/image.sh
+          - pull
+          - "{{ registry.mode }}"
+          - "{{ registry.address }}"
+          - "{{ item.target }}"
+          - "{{ item.manifest_digest }}"
+      loop: "{{ deploy_images }}"

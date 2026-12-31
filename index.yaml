@@ -1,0 +1,11 @@
+apiVersion: deploy.io/v1
+kind: ProjectRepository
+projects:
+    - name: kubernetes
+      version: 2.1.0
+      description: 单控制面 kubeadm 集群，使用 Calico VXLAN 并通过内网仓库交付
+      project_digest: 9771ab923f699cbc4350c0a081ce19c67f04795abefc18971d3ce9730f4ba53a
+    - name: kubernetes
+      version: 2.2.0
+      description: 单控制面 kubeadm 集群，Calico VXLAN，支持从 1.32.13 原地升级到 1.33.13
+      project_digest: 0278610f6e388a1358010f2090f0f6f93fba767bbb17a33f9c404946af097b31

@@ -1,0 +1,15 @@
+- name: 在控制面创建受管仓库
+  when: "registry.mode == 'managed'"
+  block:
+    - name: 传输 Distribution 二进制包
+      module: system.core.copy
+      args: {src: "artifact://pkg/registry.tar.gz", dest: /opt/deploy-k8s/registry.tar.gz, mode: "0600"}
+
+    - name: 传输仓库配置脚本
+      module: system.core.copy
+      args: {src: files/registry.sh, dest: /opt/deploy-k8s/registry.sh, mode: "0700"}
+
+    - name: 生成证书并启动只读拉取端和双向认证的本机发布端
+      module: system.core.command
+      args:
+        argv: [/bin/bash, /opt/deploy-k8s/registry.sh, "{{ ansible_host }}"]

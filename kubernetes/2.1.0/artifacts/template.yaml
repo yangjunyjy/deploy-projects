@@ -1,0 +1,127 @@
+artifacts:
+  - name: kubeadm
+    type: binary
+    version: '{{ version }}'
+    path: pkg/kubeadm
+    platforms:
+      linux/amd64:
+        url: '{{ binaries.kubeadm.linux_amd64.url }}'
+        sha256: '{{ binaries.kubeadm.linux_amd64.sha256 }}'
+  - name: kubelet
+    type: binary
+    version: '{{ version }}'
+    path: pkg/kubelet
+    platforms:
+      linux/amd64:
+        url: '{{ binaries.kubelet.linux_amd64.url }}'
+        sha256: '{{ binaries.kubelet.linux_amd64.sha256 }}'
+  - name: kubectl
+    type: binary
+    version: '{{ version }}'
+    path: pkg/kubectl
+    platforms:
+      linux/amd64:
+        url: '{{ binaries.kubectl.linux_amd64.url }}'
+        sha256: '{{ binaries.kubectl.linux_amd64.sha256 }}'
+  - name: containerd
+    type: archive
+    version: '{{ components.containerd }}'
+    path: pkg/containerd.tar.gz
+    platforms:
+      linux/amd64:
+        url: '{{ binaries.containerd.linux_amd64.url }}'
+        sha256: '{{ binaries.containerd.linux_amd64.sha256 }}'
+  - name: runc
+    type: binary
+    version: '{{ components.runc }}'
+    path: pkg/runc
+    platforms:
+      linux/amd64:
+        url: '{{ binaries.runc.linux_amd64.url }}'
+        sha256: '{{ binaries.runc.linux_amd64.sha256 }}'
+  - name: registry
+    type: archive
+    version: '{{ components.registry }}'
+    path: pkg/registry.tar.gz
+    platforms:
+      linux/amd64:
+        url: '{{ binaries.registry.linux_amd64.url }}'
+        sha256: '{{ binaries.registry.linux_amd64.sha256 }}'
+  - name: cni-plugins
+    type: archive
+    version: '{{ components.cni_plugins }}'
+    path: pkg/cni-plugins.tgz
+    platforms:
+      linux/amd64:
+        url: '{{ binaries.cni_plugins.linux_amd64.url }}'
+        sha256: '{{ binaries.cni_plugins.linux_amd64.sha256 }}'
+  - name: cni
+    type: file
+    version: '{{ components.calico }}'
+    path: pkg/cni.yaml
+    platforms:
+      linux/amd64:
+        url: '{{ binaries.cni.linux_amd64.url }}'
+        sha256: '{{ binaries.cni.linux_amd64.sha256 }}'
+
+  # 离线包保留固定镜像名，发布时再替换为实际的内网仓库前缀。
+  - name: kube-apiserver
+    type: image
+    image: '{{ images.kube_apiserver.source }}'
+    tag: '{{ version }}'
+    digest: '{{ images.kube_apiserver.digest }}'
+    target: bundle.local/k8s/kube-apiserver
+  - name: kube-controller-manager
+    type: image
+    image: '{{ images.kube_controller_manager.source }}'
+    tag: '{{ version }}'
+    digest: '{{ images.kube_controller_manager.digest }}'
+    target: bundle.local/k8s/kube-controller-manager
+  - name: kube-scheduler
+    type: image
+    image: '{{ images.kube_scheduler.source }}'
+    tag: '{{ version }}'
+    digest: '{{ images.kube_scheduler.digest }}'
+    target: bundle.local/k8s/kube-scheduler
+  - name: kube-proxy
+    type: image
+    image: '{{ images.kube_proxy.source }}'
+    tag: '{{ version }}'
+    digest: '{{ images.kube_proxy.digest }}'
+    target: bundle.local/k8s/kube-proxy
+  - name: pause
+    type: image
+    image: '{{ images.pause.source }}'
+    tag: '{{ components.pause }}'
+    digest: '{{ images.pause.digest }}'
+    target: bundle.local/k8s/pause
+  - name: etcd
+    type: image
+    image: '{{ images.etcd.source }}'
+    tag: '{{ components.etcd }}'
+    digest: '{{ images.etcd.digest }}'
+    target: bundle.local/k8s/etcd
+  - name: coredns
+    type: image
+    image: '{{ images.coredns.source }}'
+    tag: '{{ components.coredns }}'
+    digest: '{{ images.coredns.digest }}'
+    target: bundle.local/k8s/coredns
+  - name: calico-cni
+    type: image
+    image: '{{ images.calico_cni.source }}'
+    tag: '{{ components.calico }}'
+    digest: '{{ images.calico_cni.digest }}'
+    target: bundle.local/k8s/calico/cni
+  - name: calico-node
+    type: image
+    image: '{{ images.calico_node.source }}'
+    tag: '{{ components.calico }}'
+    digest: '{{ images.calico_node.digest }}'
+    target: bundle.local/k8s/calico/node
+  - name: calico-kube-controllers
+    type: image
+    image: '{{ images.calico_kube_controllers.source }}'
+    tag: '{{ components.calico }}'
+    digest: '{{ images.calico_kube_controllers.digest }}'
+    target: bundle.local/k8s/calico/kube-controllers

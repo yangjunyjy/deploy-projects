@@ -1,0 +1,8 @@
+name: kubernetes-registry
+plays:
+  - name: 在初装前单独准备仓库并发布本版本镜像
+    hosts: control_plane
+    become: true
+    any_errors_fatal: true
+    rollback_on_failure: "false"
+    roles: [preflight, runtime, registry, publish, pull]

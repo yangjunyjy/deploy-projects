@@ -1,0 +1,35 @@
+name: kubernetes-status
+plays:
+  - name: 从控制面读取集群现场
+    hosts: control_plane
+    become: true
+    tasks:
+      - name: 检查 API 是否就绪
+        module: system.core.command
+        args:
+          argv: [kubectl, --kubeconfig=/etc/kubernetes/admin.conf, get, --raw=/readyz]
+        changed_when: false
+
+      - name: 查看节点就绪状态、版本与地址
+        module: system.core.command
+        args:
+          argv: [kubectl, --kubeconfig=/etc/kubernetes/admin.conf, get, nodes, -o, wide]
+        changed_when: false
+
+      - name: 查看 Calico 节点代理和控制器就绪情况
+        module: system.core.command
+        args:
+          argv: [kubectl, --kubeconfig=/etc/kubernetes/admin.conf, -n, kube-system, get, daemonset/calico-node, deployment/calico-kube-controllers, -o, wide]
+        changed_when: false
+
+      - name: 查看 Calico 地址池与封装模式
+        module: system.core.command
+        args:
+          argv: [kubectl, --kubeconfig=/etc/kubernetes/admin.conf, get, ippools.crd.projectcalico.org, -o, "custom-columns=NAME:.metadata.name,CIDR:.spec.cidr,VXLAN:.spec.vxlanMode,IPIP:.spec.ipipMode"]
+        changed_when: false
+
+      - name: 获取缩容前需要核对的节点 UID
+        module: system.core.command
+        args:
+          argv: [kubectl, --kubeconfig=/etc/kubernetes/admin.conf, get, nodes, -o, "custom-columns=NAME:.metadata.name,UID:.metadata.uid"]
+        changed_when: false

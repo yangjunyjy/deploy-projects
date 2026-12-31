@@ -1,0 +1,46 @@
+- name: 为新节点安装 kubeadm、kubelet、kubectl 和标准 CNI 插件
+  when: "inventory_hostname in groups['control_plane'] or (member.rc == 0 and (member.stdout | trim) == '')"
+  block:
+    - name: 安装节点命令
+      module: system.core.copy
+      args:
+        src: "artifact://pkg/{{ item }}"
+        dest: "/usr/bin/{{ item }}"
+        mode: "0755"
+      loop: [kubeadm, kubelet, kubectl]
+
+    - name: 验证 kubeadm 的实际版本
+      module: system.core.command
+      args:
+        argv: [kubeadm, version, -o, short]
+      failed_when: "failed or rc != 0 or (stdout | trim) != cluster.version"
+      changed_when: false
+
+    - name: 安装 CNI 插件到 containerd 的标准目录
+      module: system.core.file
+      args: {path: /opt/cni/bin, state: directory, mode: "0755"}
+
+    - name: 解包已校验的 Linux amd64 CNI 插件
+      module: system.core.unarchive
+      args:
+        src: artifact://pkg/cni-plugins.tgz
+        dest: /opt/cni/bin
+        remote_tmp_dir: auto
+
+    - name: 核对回环和 Calico 端口映射所需插件可执行
+      module: system.core.command
+      args:
+        argv: [test, -x, "/opt/cni/bin/{{ item }}"]
+      loop: [loopback, portmap]
+      changed_when: false
+
+    - name: 安装配好 kubeadm 参数的 kubelet 单元
+      module: system.core.copy
+      args: {src: files/kubelet.service, dest: /etc/systemd/system/kubelet.service, mode: "0644"}
+
+    - name: 启用 kubelet，后续由 kubeadm 启动
+      module: system.core.systemd
+      args:
+        name: kubelet
+        daemon_reload: true
+        enabled: true

@@ -1,0 +1,162 @@
+name: kubernetes-retire
+plays:
+  # apply 使用上次成功的清单，每次只选择其中一台待移除的 worker。
+  - name: 核实并移除一台工作节点
+    hosts: workers
+    run_once: true
+    gather_facts: false
+    become: true
+    any_errors_fatal: true
+    rollback_on_failure: "false"
+    tasks:
+      - name: 核对工作节点主机名与控制面拓扑
+        module: system.core.command
+        args:
+          argv: [hostname, -s]
+        failed_when: >-
+          failed or rc != 0 or (stdout | trim) != inventory_hostname
+          or (inventory_hostname | regex_replace('^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$', '')) != ''
+          or inventory_hostname not in groups['workers'] or inventory_hostname == 'master01'
+          or (groups['control_plane'] | length) != 1 or 'master01' not in groups['control_plane']
+          or (groups['etcd'] | length) != 1 or 'master01' not in groups['etcd']
+          or 'master01' in groups['workers']
+        changed_when: false
+
+      - name: 核对 SSH 目标本机地址
+        module: system.core.command
+        args:
+          argv: [hostname, -I]
+        failed_when: "failed or rc != 0 or ansible_host not in (stdout | trim | split(' '))"
+        changed_when: false
+
+      - name: 确认本机已配置 kubelet
+        module: system.core.command
+        args:
+          argv: [test, -s, /etc/kubernetes/kubelet.conf]
+        changed_when: false
+
+      - name: 拒绝存在控制面配置或静态控制面 Pod 的目标
+        module: system.core.command
+        args:
+          argv: [test, "!", -e, "{{ item }}"]
+        loop:
+          - /etc/kubernetes/admin.conf
+          - /etc/kubernetes/manifests/kube-apiserver.yaml
+          - /etc/kubernetes/manifests/etcd.yaml
+        changed_when: false
+
+      - name: 从控制面读取同名非控制面 Node 的现场 UID
+        delegate_to: master01
+        module: system.core.command
+        args:
+          argv:
+            - kubectl
+            - --kubeconfig=/etc/kubernetes/admin.conf
+            - get
+            - nodes
+            - "--field-selector=metadata.name={{ inventory_hostname }}"
+            - "--selector=!node-role.kubernetes.io/control-plane,!node-role.kubernetes.io/master"
+            - -o
+            - 'jsonpath={.items[0].metadata.uid}'
+        register: retiring_node
+        failed_when: >-
+          failed or rc != 0 or (stdout | trim) == ''
+          or (stdout | trim | regex_replace('^[A-Za-z0-9._-]+$', '')) != ''
+        changed_when: false
+
+      # 先增后删时，新加入的节点可能尚未出现在用于移除的旧清单中。
+      - name: 确认目标以外仍有可调度且 Ready 的工作节点
+        delegate_to: master01
+        module: system.core.command
+        args: &remaining_workers
+          argv:
+            - kubectl
+            - --kubeconfig=/etc/kubernetes/admin.conf
+            - get
+            - nodes
+            - "--field-selector=metadata.name!={{ inventory_hostname }},metadata.name!=master01,spec.unschedulable=false"
+            - "--selector=!node-role.kubernetes.io/control-plane,!node-role.kubernetes.io/master"
+            - -o
+            - 'jsonpath={range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{" "}{end}'
+        failed_when: &no_ready_worker "failed or rc != 0 or 'True' not in (stdout | trim | split(' '))"
+        changed_when: false
+
+      - name: 排空前核对现场 UID 和旧清单中的内网地址
+        delegate_to: master01
+        module: system.core.command
+        args: &worker_identity
+          argv:
+            - kubectl
+            - --kubeconfig=/etc/kubernetes/admin.conf
+            - get
+            - nodes
+            - "--field-selector=metadata.name={{ inventory_hostname }}"
+            - "--selector=!node-role.kubernetes.io/control-plane,!node-role.kubernetes.io/master"
+            - -o
+            - 'jsonpath={.items[0].metadata.uid}{" "}{.items[0].status.addresses[?(@.type=="InternalIP")].address}'
+        failed_when: &wrong_identity >-
+          failed or rc != 0 or (stdout | trim) != ((retiring_node.stdout | trim) ~ ' ' ~ ansible_host)
+        changed_when: false
+
+      - name: 停止调度并排空工作负载
+        delegate_to: master01
+        module: system.core.command
+        args:
+          argv: [kubectl, --kubeconfig=/etc/kubernetes/admin.conf, drain, --ignore-daemonsets, --timeout=5m, --, "{{ inventory_hostname }}"]
+
+      - name: 在目标工作节点停用 kubelet 以免重新注册
+        module: system.core.systemd
+        args:
+          name: kubelet
+          state: stopped
+          enabled: false
+
+      - name: 删除前复查剩余工作节点的可用性
+        delegate_to: master01
+        module: system.core.command
+        args: *remaining_workers
+        failed_when: *no_ready_worker
+        changed_when: false
+
+      - name: 删除前再次核对 Node 身份和控制面标签
+        delegate_to: master01
+        module: system.core.command
+        args: *worker_identity
+        failed_when: *wrong_identity
+        changed_when: false
+
+      - name: 请求 API 仅删除 UID 匹配的 Node 对象
+        delegate_to: master01
+        module: system.core.command
+        args:
+          argv:
+            - /bin/bash
+            - -c
+            - |
+              set -euo pipefail
+              export LC_ALL=C
+              node=$1
+              uid=$2
+              [[ $node =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]
+              [[ $uid =~ ^[A-Za-z0-9._-]+$ ]]
+              printf -v body '{"apiVersion":"v1","kind":"DeleteOptions","propagationPolicy":"Background","preconditions":{"uid":"%s"}}' "$uid"
+              kubectl --kubeconfig=/etc/kubernetes/admin.conf --request-timeout=60s \
+                delete --raw="/api/v1/nodes/$node" -f - <<< "$body" >/dev/null
+            - delete-node
+            - "{{ inventory_hostname }}"
+            - "{{ retiring_node.stdout | trim }}"
+
+      - name: 等待 API 完成删除，超时后人工核实
+        delegate_to: master01
+        module: system.core.command
+        args:
+          argv: [kubectl, --kubeconfig=/etc/kubernetes/admin.conf, --request-timeout=60s, wait, --for=delete, "node/{{ inventory_hostname }}", --timeout=60s]
+        changed_when: false
+
+      - name: 确认 API 查询成功且同名节点已不存在
+        delegate_to: master01
+        module: system.core.command
+        args:
+          argv: [kubectl, --kubeconfig=/etc/kubernetes/admin.conf, --request-timeout=60s, get, "node/{{ inventory_hostname }}", --ignore-not-found, -o, name]
+        failed_when: "failed or rc != 0 or (stdout | trim) != ''"
+        changed_when: false
