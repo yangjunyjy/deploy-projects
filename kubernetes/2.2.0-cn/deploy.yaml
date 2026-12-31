@@ -1,0 +1,110 @@
+apiVersion: deploy.io/v1
+kind: DeploymentProject
+metadata:
+  name: kubernetes
+  version: "2.2.0-cn"
+  description: 国内加速源，单控制面 kubeadm 集群，Calico VXLAN，支持从 1.32.13 原地升级到 1.33.13
+spec:
+  files:
+    - defaults/standard.yaml
+    - inventory/example.yaml
+    - artifacts/template.yaml
+    - versions/v1.32.13.yaml
+    - versions/v1.33.13.yaml
+    - playbooks/backup.yaml
+    - playbooks/upgrade.yaml
+    - playbooks/verify.yaml
+    - roles/transition/tasks/main.yml
+    - files/upgrade.py
+    - playbooks/registry.yaml
+    - playbooks/install.yaml
+    - playbooks/scale-out.yaml
+    - playbooks/retire.yaml
+    - playbooks/scale-in.yaml
+    - playbooks/status.yaml
+    - roles/preflight/tasks/main.yml
+    - roles/runtime/tasks/main.yml
+    - roles/registry/tasks/main.yml
+    - roles/publish/tasks/main.yml
+    - roles/pull/tasks/main.yml
+    - roles/prepare/tasks/main.yml
+    - roles/join/tasks/main.yml
+    - files/runtime.sh
+    - files/registry.sh
+    - files/image.sh
+    - files/kubelet.service
+    - templates/calico.yaml.j2
+    - templates/init.yaml.j2
+  versions:
+    default: v1.33.13
+    directory: versions
+    input: cluster.version
+  inventory:
+    template: inventory/example.yaml
+    groups:
+      control_plane: {minHosts: 1, maxHosts: 1}
+      workers: {minHosts: 1}
+      etcd: {minHosts: 1, maxHosts: 1}
+  profiles:
+    standard: {defaults: defaults/standard.yaml}
+  inputs:
+    - name: cluster
+      type: object
+      required: true
+      description: 集群名称和版本
+    - name: network
+      type: object
+      required: true
+      description: Calico VXLAN、Pod 和 Service 网段
+    - name: runtime
+      type: object
+      required: true
+      description: managed 安装 containerd，existing 要求预装并配置好 CRI
+    - name: registry
+      type: object
+      required: true
+      description: managed 自建内网仓库，existing 发布到已有仓库
+  artifacts:
+    template: artifacts/template.yaml
+  lifecycle:
+    create: install
+    transitions:
+      - from: v1.32.13
+        to: v1.33.13
+        strategy: inPlace
+        backup: backup
+        action: upgrade
+        verify: verify
+      - {from: v1.33.13, to: v1.32.13, strategy: deny}
+    groups:
+      workers: {onAdd: scale-out, onRemove: retire}
+  actions:
+    registry: playbooks/registry.yaml
+    install: playbooks/install.yaml
+    backup:
+      description: 保存控制面 etcd 快照、配置、证书与每台节点的 kubelet 配置
+      playbook: playbooks/backup.yaml
+      requires: []
+    upgrade:
+      description: 先升级单控制面再逐台排空工作节点，升级期间 API 可能中断
+      playbook: playbooks/upgrade.yaml
+      destructive: true
+    verify:
+      description: 核对原节点身份、目标版本、可调度性及核心组件
+      playbook: playbooks/verify.yaml
+      requires: []
+    scale-out: playbooks/scale-out.yaml
+    retire:
+      playbook: playbooks/retire.yaml
+      requires: []
+      destructive: true
+    scale-in:
+      playbook: playbooks/scale-in.yaml
+      requires: []
+      destructive: true
+      inputs:
+        - {name: remove_worker, type: string, required: true}
+        - {name: remove_uid, type: string, required: true}
+    status:
+      playbook: playbooks/status.yaml
+      requires: []

@@ -1,0 +1,48 @@
+name: kubernetes-backup
+plays:
+  - name: 核实控制面和集群身份，保存单成员 etcd 快照、配置及证书
+    hosts: control_plane
+    gather_facts: false
+    become: true
+    any_errors_fatal: true
+    rollback_on_failure: "false"
+    roles: [transition]
+    tasks:
+      - name: 校验源版本、节点与网络，生成并核验控制面备份
+        module: system.core.command
+        args:
+          argv:
+            - python3
+            - -I
+            - /opt/deploy-k8s/upgrade.py
+            - backup
+            - "{{ deploy_transition.backup_id }}"
+            - "{{ inventory_hostname }}"
+            - "{{ ansible_host }}"
+            - "{{ cluster.name }}"
+            - "{{ groups['workers'] | join(',') }}"
+            - "{{ registry.address }}"
+            - "{{ network.podCIDR }}"
+            - "{{ network.serviceCIDR }}"
+
+  - name: 逐台确认已登记的工作节点并备份配置
+    hosts: workers
+    gather_facts: false
+    become: true
+    serial: 1
+    any_errors_fatal: true
+    rollback_on_failure: "false"
+    roles: [transition]
+    tasks:
+      - name: 在控制面按节点 UID 和实际地址校验工作节点
+        delegate_to: master01
+        register: source_uid
+        module: system.core.command
+        args:
+          argv: [python3, -I, /opt/deploy-k8s/upgrade.py, identity, "{{ deploy_transition.backup_id }}", "{{ inventory_hostname }}", "{{ ansible_host }}", "{{ deploy_transition.phase }}"]
+        changed_when: false
+
+      - name: 保存并校验本机 kubelet 的配置和证书
+        module: system.core.command
+        args:
+          argv: [python3, -I, /opt/deploy-k8s/upgrade.py, backup, "{{ deploy_transition.backup_id }}", "{{ inventory_hostname }}", "{{ ansible_host }}", "{{ source_uid.stdout | trim }}"]

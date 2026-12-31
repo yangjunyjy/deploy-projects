@@ -1,0 +1,25 @@
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+bootstrapTokens:
+  - ttl: 10m0s
+localAPIEndpoint:
+  advertiseAddress: "{{ cp_address }}"
+  bindPort: 6443
+nodeRegistration:
+  name: "{{ node_name }}"
+  criSocket: unix:///run/containerd/containerd.sock
+  imagePullPolicy: Never
+---
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+clusterName: "{{ cluster_name }}"
+kubernetesVersion: "{{ kubernetes_version }}"
+imageRepository: "{{ image_repository }}"
+controlPlaneEndpoint: "{{ cp_address }}:6443"
+networking:
+  podSubnet: "{{ pod_cidr }}"
+  serviceSubnet: "{{ service_cidr }}"
+---
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+cgroupDriver: systemd

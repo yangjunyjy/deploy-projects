@@ -9,3 +9,7 @@ projects:
       version: 2.2.0
       description: 单控制面 kubeadm 集群，Calico VXLAN，支持从 1.32.13 原地升级到 1.33.13
       project_digest: 0278610f6e388a1358010f2090f0f6f93fba767bbb17a33f9c404946af097b31
+    - name: kubernetes
+      version: 2.2.0-cn
+      description: 国内加速源，单控制面 kubeadm 集群，Calico VXLAN，支持从 1.32.13 原地升级到 1.33.13
+      project_digest: febc8379ad08678eec9a12720d90ae65b46cca6af493e38fe533fd25cb0c595b

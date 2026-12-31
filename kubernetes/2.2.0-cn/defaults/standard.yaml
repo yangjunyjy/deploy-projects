@@ -1,0 +1,16 @@
+cluster:
+  name: lab
+  version: v1.33.13
+
+network:
+  plugin: calico
+  podCIDR: "10.244.0.0/16"
+  serviceCIDR: "10.96.0.0/12"
+
+runtime:
+  mode: managed
+
+registry:
+  mode: managed
+  address: "192.0.2.10:5000/k8s"
+  publish: true

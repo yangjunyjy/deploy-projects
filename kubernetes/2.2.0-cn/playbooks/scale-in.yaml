@@ -1,0 +1,100 @@
+name: kubernetes-scale-in
+plays:
+  - name: 确认目标属于工作组且缩容后仍有工作节点
+    hosts: control_plane
+    become: true
+    rollback_on_failure: "false"
+    tasks:
+      - name: 拒绝未指定的目标、非工作节点和最后一个工作节点
+        module: system.core.command
+        args:
+          argv: [test, -n, "{{ remove_uid | default('') }}"]
+        failed_when: >-
+          failed or rc != 0 or remove_worker is not defined or remove_worker not in groups['workers']
+          or remove_worker in groups['control_plane'] or (groups['workers'] | length) < 2
+        changed_when: false
+
+  - name: 逐步移除指定的一台工作节点
+    hosts: workers
+    when: "remove_worker is defined and inventory_hostname == remove_worker"
+    become: true
+    any_errors_fatal: true
+    rollback_on_failure: "false"
+    tasks:
+      - name: 在控制面核对非控制面节点的 UID 和单网卡内网地址
+        delegate_to: master01
+        module: system.core.command
+        args:
+          argv:
+            - kubectl
+            - --kubeconfig=/etc/kubernetes/admin.conf
+            - get
+            - nodes
+            - "--field-selector=metadata.name={{ inventory_hostname }}"
+            - "--selector=!node-role.kubernetes.io/control-plane,!node-role.kubernetes.io/master"
+            - -o
+            - 'jsonpath={.items[0].metadata.uid}{" "}{.items[0].status.addresses[?(@.type=="InternalIP")].address}'
+        failed_when: >-
+          failed or rc != 0 or not remove_uid or inventory_hostname in groups['control_plane']
+          or inventory_hostname == 'master01' or inventory_hostname in groups['etcd']
+          or (inventory_hostname | regex_replace('^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$', '')) != ''
+          or (remove_uid | regex_replace('^[A-Za-z0-9._-]+$', '')) != ''
+          or (groups['workers'] | length) < 2 or (stdout | trim) != (remove_uid ~ ' ' ~ ansible_host)
+        changed_when: false
+
+      - name: 停止调度并驱逐工作负载，超时则停止后续步骤
+        delegate_to: master01
+        module: system.core.command
+        args:
+          argv: [kubectl, --kubeconfig=/etc/kubernetes/admin.conf, drain, --ignore-daemonsets, --timeout=5m, --, "{{ inventory_hostname }}"]
+
+      - name: 在目标工作节点停用 kubelet 以免重新注册
+        module: system.core.systemd
+        args:
+          name: kubelet
+          state: stopped
+          enabled: false
+
+      - name: 在删除前再次核对 UID
+        delegate_to: master01
+        module: system.core.command
+        args:
+          argv: [kubectl, --kubeconfig=/etc/kubernetes/admin.conf, get, "node/{{ inventory_hostname }}", -o, 'jsonpath={.metadata.uid}']
+        failed_when: "failed or rc != 0 or (stdout | trim) != remove_uid"
+        changed_when: false
+
+      - name: 请求 API 仅删除 UID 匹配的 Node 对象
+        delegate_to: master01
+        module: system.core.command
+        args:
+          argv:
+            - /bin/bash
+            - -c
+            - |
+              set -euo pipefail
+              export LC_ALL=C
+              node=$1
+              uid=$2
+              [[ $node =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]
+              [[ $uid =~ ^[A-Za-z0-9._-]+$ ]]
+              printf -v body '{"apiVersion":"v1","kind":"DeleteOptions","propagationPolicy":"Background","preconditions":{"uid":"%s"}}' "$uid"
+              kubectl --kubeconfig=/etc/kubernetes/admin.conf --request-timeout=60s \
+                delete --raw="/api/v1/nodes/$node" -f - <<< "$body" >/dev/null
+            - delete-node
+            - "{{ inventory_hostname }}"
+            - "{{ remove_uid }}"
+
+      - name: 等待 API 完成删除，超时后人工核实
+        delegate_to: master01
+        module: system.core.command
+        args:
+          argv: [kubectl, --kubeconfig=/etc/kubernetes/admin.conf, --request-timeout=60s, wait, --for=delete, "node/{{ inventory_hostname }}", --timeout=60s]
+        changed_when: false
+
+      - name: 确认 API 查询成功且该节点已经不存在
+        delegate_to: master01
+        module: system.core.command
+        args:
+          argv: [kubectl, --kubeconfig=/etc/kubernetes/admin.conf, --request-timeout=60s, get, "node/{{ inventory_hostname }}", --ignore-not-found, -o, name]
+        failed_when: "failed or rc != 0 or (stdout | trim) != ''"
+        changed_when: false

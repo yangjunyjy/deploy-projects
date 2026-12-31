@@ -1,0 +1,14 @@
+defaults:
+  connection: ssh
+  user: deployer
+  port: 22
+
+hosts:
+  master01: 192.0.2.10
+  worker01: 192.0.2.11
+  worker02: 192.0.2.12
+
+groups:
+  control_plane: [master01]
+  workers: [worker01, worker02]
+  etcd: [master01]

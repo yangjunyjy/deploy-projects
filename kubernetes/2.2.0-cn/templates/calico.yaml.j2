@@ -1,0 +1,49 @@
+# kubectl 自带 Kustomize。只从已校验的本地文件读取资源，保留上游镜像标签。
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - calico.upstream.yaml
+images:
+  - name: quay.io/calico/cni
+    newName: "{{ image_repository }}/calico/cni"
+  - name: quay.io/calico/node
+    newName: "{{ image_repository }}/calico/node"
+  - name: quay.io/calico/kube-controllers
+    newName: "{{ image_repository }}/calico/kube-controllers"
+patches:
+  - patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: calico-config
+        namespace: kube-system
+      data:
+        calico_backend: vxlan
+  - patch: |-
+      apiVersion: apps/v1
+      kind: DaemonSet
+      metadata:
+        name: calico-node
+        namespace: kube-system
+      spec:
+        template:
+          spec:
+            containers:
+              - name: calico-node
+                env:
+                  - name: CLUSTER_TYPE
+                    value: "k8s"
+                  - name: IP_AUTODETECTION_METHOD
+                    value: "kubernetes-internal-ip"
+                  - name: CALICO_IPV4POOL_CIDR
+                    value: "{{ pod_cidr }}"
+                  - name: CALICO_IPV4POOL_IPIP
+                    value: "Never"
+                  - name: CALICO_IPV4POOL_VXLAN
+                    value: "Always"
+                livenessProbe:
+                  exec:
+                    command: ["/bin/calico-node", "-felix-live"]
+                readinessProbe:
+                  exec:
+                    command: ["/bin/calico-node", "-felix-ready"]

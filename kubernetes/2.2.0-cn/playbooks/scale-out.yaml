@@ -1,0 +1,16 @@
+name: kubernetes-scale-out
+plays:
+  - name: 复用初装流程检查并加入新增工作节点
+    hosts: workers
+    become: true
+    serial: 1
+    any_errors_fatal: true
+    rollback_on_failure: "false"
+    roles: [preflight, runtime, pull, prepare, join]
+    tasks:
+      - name: 确认扩容后 Calico 覆盖全部节点
+        delegate_to: master01
+        module: system.core.command
+        args:
+          argv: [kubectl, --kubeconfig=/etc/kubernetes/admin.conf, -n, kube-system, rollout, status, daemonset/calico-node, --timeout=180s]
+        changed_when: false

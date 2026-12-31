@@ -1,0 +1,25 @@
+# 仅控制面向仓库发布一次，节点无需接收镜像 tar。
+- name: 导入并发布归档镜像
+  when: "registry.publish == true"
+  block:
+    - name: 按本版本的镜像清单传输归档
+      module: system.core.copy
+      args:
+        src: "artifact://{{ item.path }}"
+        dest: "/opt/deploy-k8s/{{ item.name }}.tar"
+        mode: "0600"
+      loop: "{{ deploy_images }}"
+
+    - name: 校验归档内的清单摘要，并发布到配置的仓库前缀
+      module: system.core.command
+      args:
+        argv:
+          - /bin/bash
+          - /opt/deploy-k8s/image.sh
+          - push
+          - "{{ registry.mode }}"
+          - "{{ registry.address }}"
+          - "{{ item.target }}"
+          - "{{ item.manifest_digest }}"
+          - "{{ item.name }}"
+      loop: "{{ deploy_images }}"
