@@ -4,6 +4,25 @@
 
 两个 Kubernetes 分支都已结束上游维护。请在选型时核对 [1.32](https://kubernetes.io/releases/1.32/) 和 [1.33](https://kubernetes.io/releases/1.33/) 的维护状态。
 
+## 使用手册
+
+| 你手头的任务 | 从这里开始 |
+| --- | --- |
+| 联网机打包、交付到内网、预检、正式部署与验收 | **[Kubernetes 离线部署全流程](.docs/kubernetes-offline.md)** |
+| 查命令用途、关键参数、示例及操作影响 | **[Deploy CLI 全部命令解读](.docs/cli/README.md)** |
+| 内网查命令、参数与原始帮助 | **[单文件离线手册](.docs/deploy-1.0.2-handbook.html)**，在 GitHub 文件页选择 `Download raw file`，保存后用浏览器打开 |
+| 只想先检查服务器，还没准备 Kubernetes 制品 | [单独执行安装前检查](#安装前检查) |
+
+完整交付顺序如下。已有离线包时，从内网控制机一行开始。
+
+```text
+联网机器    repo update → artifact generate → artifact export → artifact verify
+                            ↓ 拷贝 CLI、离线包和校验文件
+内网控制机  验包 → init → 修改配置和清单 → run precheck → plan → apply → status
+```
+
+从完整包执行 `deploy init 包路径 -o lab` 会导入项目和制品，**无需再执行 `project install`、`project init` 或 `artifact import`**。
+
 ## 登记或更新仓库
 
 以下命令使用 `deploy` 表示本机 CLI。首次使用时，登记提供 [index.yaml](index.yaml) 的根地址。
@@ -21,7 +40,7 @@ deploy project search kubernetes --repo team
 
 ## 安装前检查
 
-用 Deploy 1.0.2 即可单独运行。只需在能连接节点的控制机上安装项目定义，无需下载 Kubernetes 制品或准备制品锁。以下示例使用一个新目录，以免覆盖已有环境。
+下面是**仅预检**的独立流程，适合还没有完整离线包、希望提前检查机器的场景。只需在能连接节点的控制机上获取项目定义。已从离线包初始化环境时，请直接用[环境目录执行预检](.docs/kubernetes-offline.md#8-先校验文件再执行节点预检)。
 
 ```sh
 deploy project install kubernetes@2.2.1-cn --repo team

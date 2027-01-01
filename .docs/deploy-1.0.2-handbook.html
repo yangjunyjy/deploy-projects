@@ -1,0 +1,3945 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deploy · Kubernetes 离线部署与 CLI 手册</title>
+<style>
+:root{--ink:#14283e;--muted:#526781;--line:#d5dfeb;--accent:#006e67;--panel:#f4f8fc;--side:320px}
+*{box-sizing:border-box}body{margin:0;font:16px/1.8 "Segoe UI","Microsoft YaHei",sans-serif;background:white;color:var(--ink);overflow-wrap:anywhere}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}a:hover{color:#0052a0}
+aside{position:fixed;inset:0 auto 0 0;width:var(--side);display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line)}
+header{padding:20px 17px 14px;display:grid;gap:9px;border-bottom:1px solid var(--line)}
+header b{letter-spacing:.02em;font-size:20px}small{font-size:13px;color:var(--muted)}
+input{padding:11px;width:100%;border:1px solid #adbed2;border-radius:7px;background:white;font:inherit;font-size:15px}
+nav{overflow:auto;padding:8px 12px 40px}nav a{display:block;padding:5px 8px;text-decoration:none;font-size:14px;line-height:1.5;border-radius:5px;color:var(--muted)}
+nav .group{margin-top:9px;color:var(--ink);font-weight:bold}nav .item{padding-left:17px;font-family:Consolas,monospace;line-height:1.6}
+nav a:hover,nav .selected{background:#d9eeed;color:#005e56}
+main{margin-left:var(--side);padding:0 5vw 50px}
+article{max-width:940px;margin:auto;padding:38px 0 60px;border-bottom:2px solid var(--line)}
+h1,h2,h3{line-height:1.45;scroll-margin-top:22px}h1{font-size:clamp(26px,3vw,36px);margin:0 0 14px}
+h2{margin-top:44px;font-size:24px;border-bottom:1px solid var(--line);padding-bottom:10px}
+h3{margin-top:32px;font-size:19px}h3 code{background:transparent;font-size:1em;padding:0;color:#095956}
+table{border-collapse:collapse;margin:20px 0;display:block;overflow-x:auto}td,th{text-align:left;padding:9px 12px;border:1px solid var(--line);vertical-align:top;font-size:15px}th{background:var(--panel)}
+tbody tr:nth-child(even){background:#fbfcfe}td:first-child{min-width:115px}code,pre{font:14px/1.7 Consolas,"Liberation Mono",monospace}
+code{border-radius:4px;padding:2px 5px;background:#f0f4f8}
+pre{padding:16px 19px;white-space:pre;overflow:auto;color:#e8f2ff;background:#112b42;border-radius:8px}
+pre code{font:inherit;background:none;padding:0}details{color:var(--accent);font-size:14px}summary{cursor:pointer}
+details pre{border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+[hidden]{display:none!important}#toggle{display:none}
+@media(max-width:820px){aside{width:100%;position:sticky;top:0;z-index:2}main{margin:0;padding:0 16px}header{grid-template-columns:1fr auto;padding:10px}header b{font-size:16px}small{display:none}#q{grid-column:1/-1;padding:6px}nav{display:none;max-height:46vh}aside.open nav,#toggle{display:block}article,h1,h2,h3{scroll-margin-top:120px}article{padding-top:20px}}
+@media print{aside,details{display:none}main{padding:0;margin:0}article{break-before:page}article:first-child{break-before:auto}pre{white-space:pre-wrap;border:1px solid #999;background:white;color:black}h2,h3{break-after:avoid}}
+</style></head><body>
+<aside><header><b>Deploy · 离线手册</b><button id="toggle" type="button">目录</button><small>Linux amd64 · 1.0.2 · 129 个入口</small>
+<input type="search" id="q" aria-label="搜索目录" placeholder="搜索命令、参数、用途   /" title="按 / 搜索，回车跳转，Esc 清空"></header><nav><a class="group" href="#p0">部署流程</a><a class="item" href="#p0-一联网机器">一、联网机器</a><a class="item" href="#p0-二拷贝到内网">二、拷贝到内网</a><a class="item" href="#p0-三内网控制机">三、内网控制机</a><a class="item" href="#p0-四部署与验收">四、部署与验收</a><a class="item" href="#p0-出现问题时">出现问题时</a><a class="group" href="#p1">命令总览</a><a class="group" href="#p2">项目与制品</a><a class="item" href="#p2-deploy-repo">deploy repo</a><a class="item" href="#p2-deploy-repo-add">deploy repo add</a><a class="item" href="#p2-deploy-repo-list">deploy repo list</a><a class="item" href="#p2-deploy-repo-use">deploy repo use</a><a class="item" href="#p2-deploy-repo-update">deploy repo update</a><a class="item" href="#p2-deploy-repo-remove">deploy repo remove</a><a class="item" href="#p2-deploy-repo-index">deploy repo index</a><a class="item" href="#p2-deploy-project">deploy project</a><a class="item" href="#p2-deploy-project-search">deploy project search</a><a class="item" href="#p2-deploy-project-inspect">deploy project inspect</a><a class="item" href="#p2-deploy-project-install">deploy project install</a><a class="item" href="#p2-deploy-project-list">deploy project list</a><a class="item" href="#p2-deploy-project-init">deploy project init</a><a class="item" href="#p2-deploy-project-validate">deploy project validate</a><a class="item" href="#p2-deploy-project-path">deploy project path</a><a class="item" href="#p2-deploy-artifact">deploy artifact</a><a class="item" href="#p2-deploy-artifact-generate">deploy artifact generate</a><a class="item" href="#p2-deploy-artifact-fetch">deploy artifact fetch</a><a class="item" href="#p2-deploy-artifact-export">deploy artifact export</a><a class="item" href="#p2-deploy-artifact-verify">deploy artifact verify</a><a class="item" href="#p2-deploy-artifact-import">deploy artifact import</a><a class="item" href="#p2-deploy-artifact-list">deploy artifact list</a><a class="item" href="#p2-deploy-artifact-verify-cache">deploy artifact verify-cache</a><a class="item" href="#p2-deploy-artifact-export-path">deploy artifact export-path</a><a class="group" href="#p3">环境与实例</a><a class="item" href="#p3-deploy-init">deploy init</a><a class="item" href="#p3-deploy-run">deploy run</a><a class="item" href="#p3-deploy-plan">deploy plan</a><a class="item" href="#p3-deploy-apply">deploy apply</a><a class="item" href="#p3-deploy-status">deploy status</a><a class="item" href="#p3-deploy-tui">deploy tui</a><a class="item" href="#p3-deploy-env">deploy env</a><a class="item" href="#p3-deploy-env-upgrade">deploy env upgrade</a><a class="item" href="#p3-deploy-env-downgrade">deploy env downgrade</a><a class="item" href="#p3-deploy-backup">deploy backup</a><a class="item" href="#p3-deploy-backup-create">deploy backup create</a><a class="item" href="#p3-deploy-backup-list">deploy backup list</a><a class="item" href="#p3-deploy-resume">deploy resume</a><a class="item" href="#p3-deploy-rollback">deploy rollback</a><a class="item" href="#p3-deploy-instance">deploy instance</a><a class="item" href="#p3-deploy-instance-list">deploy instance list</a><a class="item" href="#p3-deploy-instance-show">deploy instance show</a><a class="item" href="#p3-deploy-instance-history">deploy instance history</a><a class="item" href="#p3-deploy-instance-create">deploy instance create</a><a class="item" href="#p3-deploy-instance-update">deploy instance update</a><a class="item" href="#p3-deploy-instance-resolve">deploy instance resolve</a><a class="item" href="#p3-deploy-instance-adopt">deploy instance adopt</a><a class="group" href="#p4">集合与剧本</a><a class="item" href="#p4-deploy-collection">deploy collection</a><a class="item" href="#p4-deploy-collection-init">deploy collection init</a><a class="item" href="#p4-deploy-collection-build">deploy collection build</a><a class="item" href="#p4-deploy-collection-download">deploy collection download</a><a class="item" href="#p4-deploy-collection-install">deploy collection install</a><a class="item" href="#p4-deploy-collection-list">deploy collection list</a><a class="item" href="#p4-deploy-collection-verify">deploy collection verify</a><a class="item" href="#p4-deploy-collection-publish">deploy collection publish</a><a class="item" href="#p4-deploy-galaxy">deploy galaxy</a><a class="item" href="#p4-deploy-galaxy-collection">deploy galaxy collection</a><a class="item" href="#p4-deploy-galaxy-collection-init">deploy galaxy collection init</a><a class="item" href="#p4-deploy-galaxy-collection-build">deploy galaxy collection build</a><a class="item" href="#p4-deploy-galaxy-collection-download">deploy galaxy collection download</a><a class="item" href="#p4-deploy-galaxy-collection-install">deploy galaxy collection install</a><a class="item" href="#p4-deploy-galaxy-collection-list">deploy galaxy collection list</a><a class="item" href="#p4-deploy-galaxy-collection-verify">deploy galaxy collection verify</a><a class="item" href="#p4-deploy-galaxy-collection-publish">deploy galaxy collection publish</a><a class="item" href="#p4-deploy-kube">deploy kube</a><a class="item" href="#p4-deploy-kube-operation">deploy kube operation</a><a class="item" href="#p4-deploy-kube-result">deploy kube result</a><a class="item" href="#p4-deploy-playbook">deploy playbook</a><a class="item" href="#p4-deploy-playbook-run">deploy playbook run</a><a class="group" href="#p5">控制端与 Agent</a><a class="item" href="#p5-deploy-cluster">deploy cluster</a><a class="item" href="#p5-deploy-cluster-controller">deploy cluster controller</a><a class="item" href="#p5-deploy-cluster-controller-init">deploy cluster controller init</a><a class="item" href="#p5-deploy-cluster-controller-serve">deploy cluster controller serve</a><a class="item" href="#p5-deploy-cluster-controller-configure">deploy cluster controller configure</a><a class="item" href="#p5-deploy-cluster-controller-migrate-data">deploy cluster controller migrate-data</a><a class="item" href="#p5-deploy-cluster-controller-enroll">deploy cluster controller enroll</a><a class="item" href="#p5-deploy-cluster-login">deploy cluster login</a><a class="item" href="#p5-deploy-cluster-config">deploy cluster config</a><a class="item" href="#p5-deploy-cluster-config-path">deploy cluster config path</a><a class="item" href="#p5-deploy-cluster-config-show">deploy cluster config show</a><a class="item" href="#p5-deploy-cluster-context">deploy cluster context</a><a class="item" href="#p5-deploy-cluster-context-list">deploy cluster context list</a><a class="item" href="#p5-deploy-cluster-context-use">deploy cluster context use</a><a class="item" href="#p5-deploy-cluster-agents">deploy cluster agents</a><a class="item" href="#p5-deploy-cluster-agents-add">deploy cluster agents add</a><a class="item" href="#p5-deploy-cluster-agents-list">deploy cluster agents list</a><a class="item" href="#p5-deploy-cluster-agents-update">deploy cluster agents update</a><a class="item" href="#p5-deploy-cluster-agents-revoke">deploy cluster agents revoke</a><a class="item" href="#p5-deploy-cluster-agents-restore">deploy cluster agents restore</a><a class="item" href="#p5-deploy-cluster-agents-remove">deploy cluster agents remove</a><a class="item" href="#p5-deploy-cluster-agent-precheck">deploy cluster agent precheck</a><a class="item" href="#p5-deploy-cluster-agent-join">deploy cluster agent join</a><a class="item" href="#p5-deploy-cluster-agent-configure">deploy cluster agent configure</a><a class="item" href="#p5-deploy-cluster-agent">deploy cluster agent</a><a class="item" href="#p5-deploy-cluster-playbook">deploy cluster playbook</a><a class="item" href="#p5-deploy-cluster-jobs">deploy cluster jobs</a><a class="item" href="#p5-deploy-cluster-jobs-list">deploy cluster jobs list</a><a class="item" href="#p5-deploy-cluster-jobs-status">deploy cluster jobs status</a><a class="item" href="#p5-deploy-cluster-jobs-logs">deploy cluster jobs logs</a><a class="item" href="#p5-deploy-cluster-jobs-diagnostics">deploy cluster jobs diagnostics</a><a class="item" href="#p5-deploy-cluster-jobs-commands">deploy cluster jobs commands</a><a class="item" href="#p5-deploy-cluster-jobs-cancel">deploy cluster jobs cancel</a><a class="item" href="#p5-deploy-cluster-jobs-acknowledge">deploy cluster jobs acknowledge</a><a class="item" href="#p5-deploy-cluster-components">deploy cluster components</a><a class="item" href="#p5-deploy-cluster-components-plugins">deploy cluster components plugins</a><a class="item" href="#p5-deploy-cluster-components-list">deploy cluster components list</a><a class="item" href="#p5-deploy-cluster-components-register">deploy cluster components register</a><a class="item" href="#p5-deploy-cluster-components-detail">deploy cluster components detail</a><a class="item" href="#p5-deploy-cluster-components-enable">deploy cluster components enable</a><a class="item" href="#p5-deploy-cluster-components-recover">deploy cluster components recover</a><a class="item" href="#p5-deploy-cluster-components-disable">deploy cluster components disable</a><a class="item" href="#p5-deploy-cluster-components-start">deploy cluster components start</a><a class="item" href="#p5-deploy-cluster-components-restart">deploy cluster components restart</a><a class="item" href="#p5-deploy-cluster-components-stop">deploy cluster components stop</a><a class="item" href="#p5-deploy-cluster-components-operation">deploy cluster components operation</a><a class="item" href="#p5-deploy-cluster-components-acknowledge">deploy cluster components acknowledge</a><a class="item" href="#p5-deploy-cluster-components-unregister">deploy cluster components unregister</a><a class="group" href="#p6">工具与帮助</a><a class="item" href="#p6-deploy-version">deploy version</a><a class="item" href="#p6-deploy-help">deploy help</a><a class="item" href="#p6-deploy-api">deploy api</a><a class="item" href="#p6-deploy-completion">deploy completion</a><a class="item" href="#p6-deploy-completion-bash">deploy completion bash</a><a class="item" href="#p6-deploy-completion-zsh">deploy completion zsh</a><a class="item" href="#p6-deploy-completion-fish">deploy completion fish</a><a class="item" href="#p6-deploy-completion-powershell">deploy completion powershell</a><a class="item" href="#p6-deploy-config">deploy config</a><a class="item" href="#p6-deploy-config-keygen">deploy config keygen</a><a class="item" href="#p6-deploy-config-encrypt">deploy config encrypt</a><a class="item" href="#p6-deploy-config-encrypt-value">deploy config encrypt-value</a><a class="item" href="#p6-deploy-config-check">deploy config check</a><a class="group" href="#p7">系统要求与仓库</a><a class="group" href="#p8">仓库索引</a><a class="group" href="#p9">项目声明</a><a class="group" href="#p10">默认配置</a><a class="group" href="#p11">示例清单</a><p id="empty" hidden>没有匹配结果</p></nav></aside>
+<main><article id="p0"><h1 id="p0-从联网打包到内网部署-kubernetes">从联网打包到内网部署 Kubernetes</h1>
+<p><a href="#p7">仓库首页</a> · <a href="#p1">全部 CLI 命令</a> · <a href="#p7-系统依赖与检查范围">节点依赖表</a></p>
+<p>这份手册面向<strong>新建集群</strong>。用联网机器生成一个完整离线包，在内网控制机上通过 SSH 部署到一台控制面和两台工作节点。默认在控制面自建内网镜像仓库。已有集群请先查 <a href="#p3-版本变更">实例和版本变更</a>，不要重复初始化。</p>
+<table>
+<thead>
+<tr>
+<th>在哪里操作</th>
+<th>要做什么</th>
+<th>完成后应该看到</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#p0-一联网机器">联网机器</a></td>
+<td>更新仓库 → 生成清单 → 导出 → 验包</td>
+<td>18 项制品，完整的 <code>.tar.gz</code> 和整包校验值</td>
+</tr>
+<tr>
+<td><a href="#p0-二拷贝到内网">交付介质</a></td>
+<td>传送 CLI、离线包与校验文件</td>
+<td>内网机器可独立核对文件</td>
+</tr>
+<tr>
+<td><a href="#p0-三内网控制机">内网控制机</a></td>
+<td>验包 → 初始化 → 修改两份 YAML → 预检</td>
+<td>所有新装节点均无失败项</td>
+</tr>
+<tr>
+<td><a href="#p0-四部署与验收">内网控制机</a></td>
+<td>核对计划 → 执行部署 → 巡检</td>
+<td>节点 Ready、组件就绪、再次规划无待执行变更</td>
+</tr>
+</tbody>
+</table>
+<p><strong>全程无需单独执行 <code>project install</code>。</strong> <code>artifact export</code> 会将项目一并打包，<code>deploy init 离线包 -o lab</code> 会校验、导入并生成环境。只想检查机器、暂时不打包时，才需要考虑<a href="#p7-安装前检查">单独获取项目的短流程</a>。</p>
+<p>本文使用 Linux amd64 程序 <code>./deploy_amd64_1.0.2</code>，部署项目 <code>kubernetes@2.2.1-cn</code> 和产品 <code>v1.33.13</code>。另一个可用产品版本为 <code>v1.32.13</code>。两条 Kubernetes 分支已结束上游维护，请在选型时查阅 <a href="https://kubernetes.io/releases/1.32/">1.32</a> 和 <a href="https://kubernetes.io/releases/1.33/">1.33</a> 的维护状态。单控制面及同机仓库都存在单点故障风险。</p>
+<h2 id="p0-一联网机器">一、联网机器</h2>
+<p>在一个空的交付目录中放好可执行的 CLI。下面各步在同一目录操作，任何一步报错都先停下排查。命令中的 <code>team</code> 是本机的仓库别名。</p>
+<h3 id="p0-1-查看并更新仓库">1. 查看并更新仓库</h3>
+<pre><code class="language-sh">./deploy_amd64_1.0.2 version
+./deploy_amd64_1.0.2 repo list
+</code></pre>
+<p>第一次使用且还没有 <code>team</code> 时，执行一次登记。同名别名已经指向该地址时直接跳到更新。</p>
+<pre><code class="language-sh">./deploy_amd64_1.0.2 repo add team https://raw.githubusercontent.com/yangjunyjy/deploy-projects/main
+</code></pre>
+<pre><code class="language-sh">./deploy_amd64_1.0.2 repo update team
+./deploy_amd64_1.0.2 project search kubernetes --repo team
+./deploy_amd64_1.0.2 project inspect kubernetes@2.2.1-cn --repo team
+</code></pre>
+<p>确认能找到 <code>2.2.1-cn</code> 和动作 <code>precheck</code>。国内版的制品使用国内镜像源，项目索引和脚本仍由 GitHub Raw 提供。联网机已有仓库副本时可用 <code>repo add localteam /opt/deploy-projects</code> 登记本地根目录，并将上面及下一步的 <code>team</code> 换成 <code>localteam</code>。</p>
+<h3 id="p0-2-生成并核对清单">2. 生成并核对清单</h3>
+<pre><code class="language-sh">./deploy_amd64_1.0.2 artifact generate kubernetes@2.2.1-cn \
+  --repo team --version v1.33.13 \
+  --platform linux/amd64 -o manifest.yaml
+</code></pre>
+<p>检查 <code>manifest.yaml</code> 中的 <code>spec.project</code>、<code>spec.projectDigest</code>、<code>spec.version</code>、<code>spec.platforms</code> 和各制品来源。这里的 <code>@2.2.1-cn</code> 决定安装脚本和动作，<code>--version v1.33.13</code> 决定 Kubernetes 版本。需要 <code>v1.32.13</code> 时，在本步选择它，并相应替换后文的包名与配置版本。</p>
+<p>已有 <code>2.2.0-cn</code> 的清单仍然绑定旧项目。请保留原文件，另起交付目录或指定新的清单名，并在导出时使用同名文件。</p>
+<h3 id="p0-3-导出完整离线包">3. 导出完整离线包</h3>
+<pre><code class="language-sh">./deploy_amd64_1.0.2 artifact export \
+  -f manifest.yaml \
+  -o kubernetes-v1.33.13-linux-amd64-cn.tar.gz
+</code></pre>
+<p><code>-f</code> 已经确定项目和平台，不再传项目名、<code>--repo</code> 或 <code>--version</code>。原版程序在下载或压缩期间可能长时间没有输出。等命令正常退出并返回 <code>project</code>、<code>project_digest</code>、<code>lock_digest</code> 等信息后再验包。全程无需本机启动 Docker，也无需提前连接内网节点。</p>
+<h3 id="p0-4-校验并记录交付文件">4. 校验并记录交付文件</h3>
+<pre><code class="language-sh">./deploy_amd64_1.0.2 artifact verify kubernetes-v1.33.13-linux-amd64-cn.tar.gz --list
+</code></pre>
+<p>核对返回的项目 <code>name: kubernetes</code> 和 <code>version: 2.2.1-cn</code>、锁摘要、Kubernetes 二进制版本及 <code>linux/amd64</code> 平台。<code>artifacts</code> 应有 <strong>8 个文件类制品和 10 个镜像</strong>。<code>files</code> 还包括剧本等项目文件，不能用它的行数代替制品数。</p>
+<p>在验包成功后生成整包及 CLI 的校验记录。</p>
+<pre><code class="language-sh">sha256sum deploy_amd64_1.0.2 kubernetes-v1.33.13-linux-amd64-cn.tar.gz &gt; SHA256SUMS
+</code></pre>
+<h2 id="p0-二拷贝到内网">二、拷贝到内网</h2>
+<p>用认可的传输方式将以下文件放进内网控制机同一目录，例如 <code>/opt/deploy-offline</code>。内网控制机运行 Deploy，<code>master01</code> 运行 Kubernetes 控制面，两者职责不同。</p>
+<pre><code class="language-text">/opt/deploy-offline/
+├── deploy_amd64_1.0.2
+├── kubernetes-v1.33.13-linux-amd64-cn.tar.gz
+└── SHA256SUMS
+</code></pre>
+<p>通过可信渠道核对原始摘要，避免包和校验文件一起被替换。<code>manifest.yaml</code> 可留在联网机归档。无需把联网机的仓库配置、令牌、缓存目录带进内网，也不用在每台工作节点上解压离线包。</p>
+<p><strong>操作系统依赖要另行准备。</strong> 本包带 Kubernetes、containerd、runc、CNI 和相关镜像。内核、SSH、sudo、conntrack 等系统组件需通过系统镜像或内网软件源提供。见<a href="#p7-系统依赖与检查范围">命令与软件包对照表</a>。</p>
+<h2 id="p0-三内网控制机">三、内网控制机</h2>
+<h3 id="p0-5-核对文件并初始化环境">5. 核对文件并初始化环境</h3>
+<p>后续都在内网控制机执行。使用同一账户和同一 <code>DEPLOY_HOME</code>，确保生成的环境、制品缓存和操作记录能互相对应。</p>
+<pre><code class="language-sh">cd /opt/deploy-offline
+sha256sum -c SHA256SUMS
+</code></pre>
+<p>确认两个文件均为 <code>OK</code> 后继续。传输过程中丢失执行权限时先执行 <code>chmod u+x ./deploy_amd64_1.0.2</code>。</p>
+<pre><code class="language-sh">./deploy_amd64_1.0.2 artifact verify kubernetes-v1.33.13-linux-amd64-cn.tar.gz --list
+./deploy_amd64_1.0.2 init kubernetes-v1.33.13-linux-amd64-cn.tar.gz -o lab
+</code></pre>
+<p><code>lab</code> 必须是新目录。包已固定项目和产品版本，初始化时省略 <code>--repo</code>、<code>--version</code>。看到“已初始化环境 lab”和制品锁后，应得到 <code>lab/config.yaml</code> 和 <code>lab/inventory.yaml</code>。无需再执行 <code>artifact import</code> 或 <code>project init</code>。</p>
+<h3 id="p0-6-修改主机清单">6. 修改主机清单</h3>
+<p>在 <code>lab/inventory.yaml</code> 中填写真实地址、SSH 登录用户及控制机私钥路径。示例地址必须替换。每台机器的 <code>hostname -s</code> 要等于对应别名，控制面和 etcd 都只使用 <code>master01</code>。如果只有一个工作节点，同时删除 <code>hosts</code> 和 <code>workers</code> 里的 <code>worker02</code>。</p>
+<pre><code class="language-yaml">defaults:
+  connection: ssh
+  user: deployer
+  port: 22
+  key_file: /home/deployer/.ssh/id_ed25519
+
+hosts:
+  master01: 192.0.2.10
+  worker01: 192.0.2.11
+  worker02: 192.0.2.12
+
+groups:
+  control_plane: [master01]
+  workers: [worker01, worker02]
+  etcd: [master01]
+</code></pre>
+<p>控制机应已通过可信渠道核实各节点的 SSH 主机密钥，并登记在运行账户的 <code>known_hosts</code> 中。登录账户要能免交互提权。建议用 SSH 密钥，CLI 遇到密码等敏感输入时会隐藏报告明细。</p>
+<h3 id="p0-7-修改环境配置">7. 修改环境配置</h3>
+<p>打开 <code>lab/config.yaml</code>。<strong>保留生成的 <code>apiVersion</code>、<code>kind</code> 和整个 <code>metadata</code>，尤其是 <code>name</code>、<code>project</code> 和 <code>lock</code>。</strong> 以下只展示需要调整的 <code>spec</code> 部分。不要用 <code>project init</code> 生成的平铺配置覆盖这里的环境文件。</p>
+<pre><code class="language-yaml">spec:
+  cluster:
+    name: lab
+    version: v1.33.13
+  network:
+    plugin: calico
+    podCIDR: 10.244.0.0/16
+    serviceCIDR: 10.96.0.0/12
+  runtime:
+    mode: managed
+  registry:
+    mode: managed
+    address: &quot;192.0.2.10:5000/k8s&quot;
+    publish: true
+</code></pre>
+<ul>
+<li><code>cluster.version</code> 与离线包保持一致。Pod、Service、节点及现有业务网段要互相避开。</li>
+<li><code>runtime.mode: managed</code> 适用于干净的新节点。已有 containerd、ctr、runc 或数据目录可能阻止托管安装，先确认用途与兼容性，勿直接删除。</li>
+<li>自建仓库的 <code>address</code> 必须是清单中 <code>master01</code> 的实际 IPv4 加 <code>:5000/k8s</code>。不写 <code>https://</code>。若改用已有仓库，需另行确认镜像命名空间、TLS 信任与推拉权限。</li>
+<li>核对节点时间同步和<a href="#p7-系统依赖与检查范围">网络要求</a>。控制机需能通过 SSH 访问节点，节点需能访问控制面 TCP 6443 和自建仓库 TCP 5000，控制面需能访问节点 TCP 10250，节点之间需允许双向 UDP 4789。</li>
+</ul>
+<h3 id="p0-8-先校验文件再执行节点预检">8. 先校验文件，再执行节点预检</h3>
+<pre><code class="language-sh">./deploy_amd64_1.0.2 project validate kubernetes@2.2.1-cn \
+  -c lab/config.yaml -i lab/inventory.yaml
+</code></pre>
+<p>文件校验通过后，执行下面的命令连接清单内的控制面及工作节点。</p>
+<pre><code class="language-sh">./deploy_amd64_1.0.2 run precheck \
+  --project kubernetes@2.2.1-cn \
+  -c lab/config.yaml -i lab/inventory.yaml
+</code></pre>
+<p><strong>本步不要追加 <code>--check</code> 或 <code>--plan</code>。</strong> 它们都不会运行节点检查脚本。每台节点会输出内核、工具、资源、端口占用和安装冲突等检查结果。系统依赖、阈值及修复方向见<a href="#p7-如何读报告">预检说明</a>。</p>
+<table>
+<thead>
+<tr>
+<th>结果</th>
+<th>下一步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PASS</code></td>
+<td>本项通过</td>
+</tr>
+<tr>
+<td><code>WARN</code></td>
+<td>评估容量等风险，只有警告时命令仍返回 0</td>
+</tr>
+<tr>
+<td><code>FAIL</code>、SSH 失败、提权失败或没有完整报告</td>
+<td>停止部署。修复后重新检查全部节点，确认退出码为 0</td>
+</tr>
+</tbody>
+</table>
+<p>预检针对新装环境，不修改节点配置。它不会实际加载模块、拉取镜像或验证跨机通信。<strong>当前版本的 <code>apply</code> 不会自动运行这项独立预检</strong>，请在本步确认全部目标都有结果。</p>
+<h2 id="p0-四部署与验收">四、部署与验收</h2>
+<h3 id="p0-9-预览部署计划">9. 预览部署计划</h3>
+<pre><code class="language-sh">./deploy_amd64_1.0.2 plan lab
+</code></pre>
+<p>新环境应看到 <code>实例 lab</code>、<code>项目 kubernetes@2.2.1-cn</code>、<code>create -&gt; install</code>。核对目标主机、制品锁和计划摘要。若已有集群却出现首次创建，或计划中出现意外的增删节点，先找回正确的实例与环境目录，不要提交。</p>
+<h3 id="p0-10-正式部署">10. 正式部署</h3>
+<p><strong>从这里开始会实际修改目标节点。</strong> 按终端提示确认范围。保留当前目录和控制机的部署数据，避免部署过程中切换账户或重复提交。</p>
+<pre><code class="language-sh">./deploy_amd64_1.0.2 apply lab
+</code></pre>
+<p>如果希望严格锁定审核过的计划，可把上面的命令换成 <code>./deploy_amd64_1.0.2 apply lab --expect-plan PLAN_DIGEST</code>，将占位符替换为刚才的完整计划摘要。两种方式只执行一种。计划变化时先复核差异。</p>
+<p>默认流程准备运行时与自建仓库，发布并拉取镜像，初始化控制面并应用 Calico，随后逐台加入工作节点。命令失败时现场可能已部分改变，先查<a href="#p0-出现问题时">中断处理</a>。</p>
+<h3 id="p0-11-巡检与交接">11. 巡检与交接</h3>
+<pre><code class="language-sh">./deploy_amd64_1.0.2 status lab
+./deploy_amd64_1.0.2 plan lab
+./deploy_amd64_1.0.2 instance history lab
+</code></pre>
+<p>确认 API 可用、节点数量正确、所有节点 <code>Ready</code>、内网 IP 和版本与清单一致、Calico 正常，安装过程中的 CoreDNS 检查通过。再次规划应没有待执行变更。交接时保留环境目录、控制机部署记录与缓存、原始离线包及可信摘要。已有环境不要用新装预检代替巡检。</p>
+<h2 id="p0-出现问题时">出现问题时</h2>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>优先检查</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PROJECT_REPOSITORY_UNAVAILABLE</code></td>
+<td>在联网机确认 <code>https://raw.githubusercontent.com/yangjunyjy/deploy-projects/main/index.yaml</code> 可读取，检查 CLI 进程的代理、DNS、CA 与仓库根地址。网页能打开不代表该进程能读 Raw。</td>
+</tr>
+<tr>
+<td><code>OUTPUT_EXISTS</code> 或环境目录已存在</td>
+<td>使用新文件名或目录，保留旧包与已有部署记录。</td>
+</tr>
+<tr>
+<td>导出长时间没有输出</td>
+<td>确认进程是否仍在运行，检查下载来源与可用磁盘空间。退出后以返回结果和验包结果为准。</td>
+</tr>
+<tr>
+<td>找不到 <code>precheck</code></td>
+<td>核对 <code>config.yaml</code> 的 <code>metadata.project</code> 和包内项目版本。旧包不会随 <code>repo update</code> 自动改变。</td>
+</tr>
+<tr>
+<td>找不到制品或出现多把锁</td>
+<td>核对控制机账户、<code>DEPLOY_HOME</code> 和 <code>metadata.lock</code>。用 <code>artifact list</code> 查锁，用 <code>artifact verify-cache kubernetes@2.2.1-cn --lock LOCK_DIGEST</code> 验证对应缓存。</td>
+</tr>
+<tr>
+<td>安装中断</td>
+<td>先运行 <code>instance show lab</code> 和 <code>instance history lab</code>，核对具体失败节点与已完成的动作。确认存在可恢复批次后按 <a href="#p3-deploy-resume">resume 的适用条件</a> 预览。不要直接清空 etcd 或容器数据。</td>
+</tr>
+</tbody>
+</table>
+<p><strong>三个摘要各有用途。</strong> <code>SHA256SUMS</code> 用于核对传输文件，<code>metadata.lock</code> 选择项目的制品集合，<code>plan</code> 输出的摘要用于核对部署计划。它们不能互换。</p></article>
+<article id="p1"><h1 id="p1-deploy-cli-全部命令解读">Deploy CLI 全部命令解读</h1>
+<p><a href="#p7">仓库首页</a> · <a href="#p0">从联网打包到内网部署 Kubernetes</a></p>
+<p>按 Linux amd64 精简版文件 <code>deploy_amd64_1.0.2</code> 的实际帮助整理，共 <strong>24 个顶层命令</strong>。连同各级子命令共 129 个公开入口，含只用于分组的父命令。下方每个命令都可以点进对应的用途、参数、示例和注意事项。</p>
+<p>示例里的 <code>deploy</code> 代表你的程序。若它位于当前目录，将命令开头的 <code>deploy</code> 替换为 <code>./deploy_amd64_1.0.2</code>。尖括号中的说明、大写占位符和演示路径需替换成现场值。示例按用途选用，尤其不要把升级、缩容、接管、恢复等章节当成连续执行的脚本。</p>
+<pre><code class="language-sh">./deploy_amd64_1.0.2 version
+./deploy_amd64_1.0.2 --help
+./deploy_amd64_1.0.2 artifact export --help
+</code></pre>
+<p>本次核对的文件自报 <code>v0.1.0-dev</code>，具体构建提供哪些命令以所在机器的 <code>--help</code> 为准。这里覆盖 CLI 和 TUI 精简版的公开入口。完整版专有的后台服务和内部调度入口不属于这份清单。</p>
+<h2 id="p1-按任务选入口">按任务选入口</h2>
+<table>
+<thead>
+<tr>
+<th>我想做什么</th>
+<th>建议顺序</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>交付一个 K8s 离线包</td>
+<td><a href="#p2">仓库与制品</a> · <code>repo update</code> → <code>artifact generate</code> → <code>artifact export</code> → <code>artifact verify</code></td>
+</tr>
+<tr>
+<td>刚收到完整包，准备正式安装</td>
+<td><a href="#p0">离线部署</a> · <code>init</code> → 修改 YAML → <code>project validate</code> → <code>run precheck</code> → <code>plan</code> → <code>apply</code> → <code>status</code></td>
+</tr>
+<tr>
+<td>只检查机器，不下载镜像</td>
+<td><a href="#p7-安装前检查">独立预检</a> · <code>project install</code> → <code>project init</code> → 修改 YAML → <code>run precheck</code></td>
+</tr>
+<tr>
+<td>核对部署、备份和升级记录</td>
+<td><a href="#p3">环境与实例</a> · <code>instance show</code>、<code>instance history</code>、<code>backup list</code></td>
+</tr>
+<tr>
+<td>执行我的 YAML 剧本</td>
+<td><a href="#p4-deploy-playbook-run">独立剧本</a> · <code>playbook run -f site.yaml -i inventory.yaml --plan</code></td>
+</tr>
+<tr>
+<td>通过长期运行的控制节点管理 Agent</td>
+<td><a href="#p5">控制端与远程任务</a> · <code>cluster controller</code>、<code>cluster agent</code>、<code>cluster jobs</code></td>
+</tr>
+<tr>
+<td>查版本、生成补全、保护服务配置</td>
+<td><a href="#p6">工具与帮助</a> · <code>version</code>、<code>help</code>、<code>completion</code>、<code>config</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="p1-容易混淆的命令">容易混淆的命令</h2>
+<table>
+<thead>
+<tr>
+<th>选择</th>
+<th>区别</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>project install</code>、<code>artifact import</code>、<code>apply</code></td>
+<td>分别把项目装到控制机、把完整包导入控制机、根据环境差异修改目标节点。</td>
+</tr>
+<tr>
+<td><code>project init</code>、<code>init 包名 -o lab</code></td>
+<td>前者生成项目模板，后者导入包、记录制品锁并生成完整环境。两种配置的顶层结构不同。</td>
+</tr>
+<tr>
+<td><code>project validate</code>、<code>run precheck</code>、<code>plan</code></td>
+<td>分别校验本地文件、通过 SSH 检查新装节点、预览部署差异。普通 <code>plan</code> 不执行节点检查。</td>
+</tr>
+<tr>
+<td><code>run precheck</code>、<code>cluster agent precheck</code></td>
+<td>前者由 Kubernetes 项目提供，后者检查 Agent 接入条件。直接用 SSH 部署 Kubernetes 无需安装 Agent。</td>
+</tr>
+<tr>
+<td><code>artifact verify</code>、<code>artifact verify-cache</code></td>
+<td>前者查指定归档，后者查已导入控制机的锁和缓存。</td>
+</tr>
+<tr>
+<td><code>-f</code></td>
+<td>在 <code>artifact export</code> 中指下载清单，在 <code>playbook run</code> 中指剧本，在 <code>plan</code> 或 <code>apply</code> 中兼容环境目录。<code>run</code> 使用 <code>-c</code> 和 <code>-i</code>。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="p1-完整命令索引">完整命令索引</h2>
+<p>每行按功能分组。右侧命令使用对应的完整路径。例如点击 <code>artifact export</code> 即可查看 <code>deploy artifact export</code> 的示例。</p>
+<h3 id="p1-仓库项目与制品"><a href="#p2">仓库、项目与制品</a></h3>
+<table>
+<thead>
+<tr>
+<th>用途</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>管理项目来源</td>
+<td><a href="#p2-deploy-repo"><code>repo</code></a> · <a href="#p2-deploy-repo-add"><code>repo add</code></a> · <a href="#p2-deploy-repo-list"><code>repo list</code></a> · <a href="#p2-deploy-repo-use"><code>repo use</code></a> · <a href="#p2-deploy-repo-update"><code>repo update</code></a></td>
+</tr>
+<tr>
+<td>↳</td>
+<td><a href="#p2-deploy-repo-remove"><code>repo remove</code></a> · <a href="#p2-deploy-repo-index"><code>repo index</code></a></td>
+</tr>
+<tr>
+<td>选择并校验项目</td>
+<td><a href="#p2-deploy-project"><code>project</code></a> · <a href="#p2-deploy-project-search"><code>project search</code></a> · <a href="#p2-deploy-project-inspect"><code>project inspect</code></a> · <a href="#p2-deploy-project-install"><code>project install</code></a> · <a href="#p2-deploy-project-list"><code>project list</code></a></td>
+</tr>
+<tr>
+<td>↳</td>
+<td><a href="#p2-deploy-project-init"><code>project init</code></a> · <a href="#p2-deploy-project-validate"><code>project validate</code></a> · <a href="#p2-deploy-project-path"><code>project path</code></a></td>
+</tr>
+<tr>
+<td>从清单到离线包</td>
+<td><a href="#p2-deploy-artifact"><code>artifact</code></a> · <a href="#p2-deploy-artifact-generate"><code>artifact generate</code></a> · <a href="#p2-deploy-artifact-fetch"><code>artifact fetch</code></a> · <a href="#p2-deploy-artifact-export"><code>artifact export</code></a> · <a href="#p2-deploy-artifact-verify"><code>artifact verify</code></a></td>
+</tr>
+<tr>
+<td>↳</td>
+<td><a href="#p2-deploy-artifact-import"><code>artifact import</code></a> · <a href="#p2-deploy-artifact-list"><code>artifact list</code></a> · <a href="#p2-deploy-artifact-verify-cache"><code>artifact verify-cache</code></a> · <a href="#p2-deploy-artifact-export-path"><code>artifact export-path</code></a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="p1-环境部署与实例"><a href="#p3">环境、部署与实例</a></h3>
+<table>
+<thead>
+<tr>
+<th>用途</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>建立环境与执行动作</td>
+<td><a href="#p3-deploy-init"><code>init</code></a> · <a href="#p3-deploy-run"><code>run</code></a> · <a href="#p3-deploy-plan"><code>plan</code></a> · <a href="#p3-deploy-apply"><code>apply</code></a> · <a href="#p3-deploy-status"><code>status</code></a></td>
+</tr>
+<tr>
+<td>↳</td>
+<td><a href="#p3-deploy-tui"><code>tui</code></a></td>
+</tr>
+<tr>
+<td>版本变更</td>
+<td><a href="#p3-deploy-env"><code>env</code></a> · <a href="#p3-deploy-env-upgrade"><code>env upgrade</code></a> · <a href="#p3-deploy-env-downgrade"><code>env downgrade</code></a></td>
+</tr>
+<tr>
+<td>备份与故障恢复</td>
+<td><a href="#p3-deploy-backup"><code>backup</code></a> · <a href="#p3-deploy-backup-create"><code>backup create</code></a> · <a href="#p3-deploy-backup-list"><code>backup list</code></a> · <a href="#p3-deploy-resume"><code>resume</code></a> · <a href="#p3-deploy-rollback"><code>rollback</code></a></td>
+</tr>
+<tr>
+<td>实例记录与人工核实</td>
+<td><a href="#p3-deploy-instance"><code>instance</code></a> · <a href="#p3-deploy-instance-list"><code>instance list</code></a> · <a href="#p3-deploy-instance-show"><code>instance show</code></a> · <a href="#p3-deploy-instance-history"><code>instance history</code></a> · <a href="#p3-deploy-instance-create"><code>instance create</code></a></td>
+</tr>
+<tr>
+<td>↳</td>
+<td><a href="#p3-deploy-instance-update"><code>instance update</code></a> · <a href="#p3-deploy-instance-resolve"><code>instance resolve</code></a> · <a href="#p3-deploy-instance-adopt"><code>instance adopt</code></a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="p1-集合kubernetes-回执与剧本"><a href="#p4">集合、Kubernetes 回执与剧本</a></h3>
+<table>
+<thead>
+<tr>
+<th>用途</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>集合的本地打包与离线安装</td>
+<td><a href="#p4-deploy-collection"><code>collection</code></a> · <a href="#p4-deploy-collection-init"><code>collection init</code></a> · <a href="#p4-deploy-collection-build"><code>collection build</code></a> · <a href="#p4-deploy-collection-download"><code>collection download</code></a> · <a href="#p4-deploy-collection-install"><code>collection install</code></a></td>
+</tr>
+<tr>
+<td>↳</td>
+<td><a href="#p4-deploy-collection-list"><code>collection list</code></a> · <a href="#p4-deploy-collection-verify"><code>collection verify</code></a> · <a href="#p4-deploy-collection-publish"><code>collection publish</code></a></td>
+</tr>
+<tr>
+<td>Galaxy 兼容命令与联网取包</td>
+<td><a href="#p4-deploy-galaxy"><code>galaxy</code></a> · <a href="#p4-deploy-galaxy-collection"><code>galaxy collection</code></a> · <a href="#p4-deploy-galaxy-collection-init"><code>galaxy collection init</code></a> · <a href="#p4-deploy-galaxy-collection-build"><code>galaxy collection build</code></a> · <a href="#p4-deploy-galaxy-collection-download"><code>galaxy collection download</code></a></td>
+</tr>
+<tr>
+<td>↳</td>
+<td><a href="#p4-deploy-galaxy-collection-install"><code>galaxy collection install</code></a> · <a href="#p4-deploy-galaxy-collection-list"><code>galaxy collection list</code></a> · <a href="#p4-deploy-galaxy-collection-verify"><code>galaxy collection verify</code></a> · <a href="#p4-deploy-galaxy-collection-publish"><code>galaxy collection publish</code></a></td>
+</tr>
+<tr>
+<td>Kubernetes 操作回执和受限结果</td>
+<td><a href="#p4-deploy-kube"><code>kube</code></a> · <a href="#p4-deploy-kube-operation"><code>kube operation</code></a> · <a href="#p4-deploy-kube-result"><code>kube result</code></a></td>
+</tr>
+<tr>
+<td>直接运行独立剧本</td>
+<td><a href="#p4-deploy-playbook"><code>playbook</code></a> · <a href="#p4-deploy-playbook-run"><code>playbook run</code></a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="p1-控制端agent-与远程任务"><a href="#p5">控制端、Agent 与远程任务</a></h3>
+<table>
+<thead>
+<tr>
+<th>用途</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>先确定在哪台机器运行</td>
+<td><a href="#p5-deploy-cluster"><code>cluster</code></a></td>
+</tr>
+<tr>
+<td>初始化与维护控制节点</td>
+<td><a href="#p5-deploy-cluster-controller"><code>cluster controller</code></a> · <a href="#p5-deploy-cluster-controller-init"><code>cluster controller init</code></a> · <a href="#p5-deploy-cluster-controller-serve"><code>cluster controller serve</code></a> · <a href="#p5-deploy-cluster-controller-configure"><code>cluster controller configure</code></a> · <a href="#p5-deploy-cluster-controller-migrate-data"><code>cluster controller migrate-data</code></a></td>
+</tr>
+<tr>
+<td>↳</td>
+<td><a href="#p5-deploy-cluster-controller-enroll"><code>cluster controller enroll</code></a></td>
+</tr>
+<tr>
+<td>连接控制端与核对本机配置</td>
+<td><a href="#p5-deploy-cluster-login"><code>cluster login</code></a> · <a href="#p5-deploy-cluster-config"><code>cluster config</code></a> · <a href="#p5-deploy-cluster-config-path"><code>cluster config path</code></a> · <a href="#p5-deploy-cluster-config-show"><code>cluster config show</code></a> · <a href="#p5-deploy-cluster-context"><code>cluster context</code></a></td>
+</tr>
+<tr>
+<td>↳</td>
+<td><a href="#p5-deploy-cluster-context-list"><code>cluster context list</code></a> · <a href="#p5-deploy-cluster-context-use"><code>cluster context use</code></a></td>
+</tr>
+<tr>
+<td>在管理机签发加入命令、维护节点</td>
+<td><a href="#p5-deploy-cluster-agents"><code>cluster agents</code></a> · <a href="#p5-deploy-cluster-agents-add"><code>cluster agents add</code></a> · <a href="#p5-deploy-cluster-agents-list"><code>cluster agents list</code></a> · <a href="#p5-deploy-cluster-agents-update"><code>cluster agents update</code></a> · <a href="#p5-deploy-cluster-agents-revoke"><code>cluster agents revoke</code></a></td>
+</tr>
+<tr>
+<td>↳</td>
+<td><a href="#p5-deploy-cluster-agents-restore"><code>cluster agents restore</code></a> · <a href="#p5-deploy-cluster-agents-remove"><code>cluster agents remove</code></a></td>
+</tr>
+<tr>
+<td>在 Linux 目标机接入控制端</td>
+<td><a href="#p5-deploy-cluster-agent-precheck"><code>cluster agent precheck</code></a> · <a href="#p5-deploy-cluster-agent-join"><code>cluster agent join</code></a> · <a href="#p5-deploy-cluster-agent-configure"><code>cluster agent configure</code></a> · <a href="#p5-deploy-cluster-agent"><code>cluster agent</code></a></td>
+</tr>
+<tr>
+<td>在管理机提交剧本</td>
+<td><a href="#p5-deploy-cluster-playbook"><code>cluster playbook</code></a></td>
+</tr>
+<tr>
+<td>查询进度与处理异常</td>
+<td><a href="#p5-deploy-cluster-jobs"><code>cluster jobs</code></a> · <a href="#p5-deploy-cluster-jobs-list"><code>cluster jobs list</code></a> · <a href="#p5-deploy-cluster-jobs-status"><code>cluster jobs status</code></a> · <a href="#p5-deploy-cluster-jobs-logs"><code>cluster jobs logs</code></a> · <a href="#p5-deploy-cluster-jobs-diagnostics"><code>cluster jobs diagnostics</code></a></td>
+</tr>
+<tr>
+<td>↳</td>
+<td><a href="#p5-deploy-cluster-jobs-commands"><code>cluster jobs commands</code></a> · <a href="#p5-deploy-cluster-jobs-cancel"><code>cluster jobs cancel</code></a> · <a href="#p5-deploy-cluster-jobs-acknowledge"><code>cluster jobs acknowledge</code></a></td>
+</tr>
+<tr>
+<td>登记与管理已安装的组件</td>
+<td><a href="#p5-deploy-cluster-components"><code>cluster components</code></a> · <a href="#p5-deploy-cluster-components-plugins"><code>cluster components plugins</code></a> · <a href="#p5-deploy-cluster-components-list"><code>cluster components list</code></a> · <a href="#p5-deploy-cluster-components-register"><code>cluster components register</code></a> · <a href="#p5-deploy-cluster-components-detail"><code>cluster components detail</code></a></td>
+</tr>
+<tr>
+<td>↳</td>
+<td><a href="#p5-deploy-cluster-components-enable"><code>cluster components enable</code></a> · <a href="#p5-deploy-cluster-components-recover"><code>cluster components recover</code></a> · <a href="#p5-deploy-cluster-components-disable"><code>cluster components disable</code></a> · <a href="#p5-deploy-cluster-components-start"><code>cluster components start</code></a> · <a href="#p5-deploy-cluster-components-restart"><code>cluster components restart</code></a></td>
+</tr>
+<tr>
+<td>↳</td>
+<td><a href="#p5-deploy-cluster-components-stop"><code>cluster components stop</code></a> · <a href="#p5-deploy-cluster-components-operation"><code>cluster components operation</code></a> · <a href="#p5-deploy-cluster-components-acknowledge"><code>cluster components acknowledge</code></a> · <a href="#p5-deploy-cluster-components-unregister"><code>cluster components unregister</code></a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="p1-版本帮助补全与服务配置"><a href="#p6">版本、帮助、补全与服务配置</a></h3>
+<table>
+<thead>
+<tr>
+<th>用途</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>先辨认程序</td>
+<td><a href="#p6-deploy-version"><code>version</code></a> · <a href="#p6-deploy-help"><code>help</code></a> · <a href="#p6-deploy-api"><code>api</code></a></td>
+</tr>
+<tr>
+<td>按终端启用命令补全</td>
+<td><a href="#p6-deploy-completion"><code>completion</code></a> · <a href="#p6-deploy-completion-bash"><code>completion bash</code></a> · <a href="#p6-deploy-completion-zsh"><code>completion zsh</code></a> · <a href="#p6-deploy-completion-fish"><code>completion fish</code></a> · <a href="#p6-deploy-completion-powershell"><code>completion powershell</code></a></td>
+</tr>
+<tr>
+<td>服务配置</td>
+<td><a href="#p6-deploy-config"><code>config</code></a> · <a href="#p6-deploy-config-keygen"><code>config keygen</code></a> · <a href="#p6-deploy-config-encrypt"><code>config encrypt</code></a> · <a href="#p6-deploy-config-encrypt-value"><code>config encrypt-value</code></a> · <a href="#p6-deploy-config-check"><code>config check</code></a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="p1-项目动作与-cli-命令的关系">项目动作与 CLI 命令的关系</h2>
+<p><code>precheck</code>、<code>install</code> 等名称来自所选项目的 <a href="#p9"><code>deploy.yaml</code></a>。它们作为 <code>run</code> 的动作参数或由生命周期流程调用。更换项目后，动作集合也可能变化。先用 <code>deploy project inspect kubernetes@2.2.1-cn</code> 核实本机项目。</p>
+<table>
+<thead>
+<tr>
+<th><code>kubernetes@2.2.1-cn</code> 动作</th>
+<th>使用时机与影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>precheck</code></td>
+<td>新装前单独通过 SSH 检查节点。命令为 <code>deploy run precheck --project kubernetes@2.2.1-cn -c lab/config.yaml -i lab/inventory.yaml</code>。</td>
+</tr>
+<tr>
+<td><code>registry</code></td>
+<td>可提前在控制面准备运行时、仓库和镜像。会写入节点，初装已包含相关步骤。</td>
+</tr>
+<tr>
+<td><code>install</code></td>
+<td>首次 <code>apply</code> 按 <code>create -&gt; install</code> 安装集群。日常部署优先使用 <code>plan</code> 与 <code>apply</code> 以记录已应用修订。</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>读取 API、节点及网络组件状态，已部署环境可用 <code>deploy status lab</code>。</td>
+</tr>
+<tr>
+<td><code>scale-out</code></td>
+<td>已部署实例在清单中增加工作节点后，由生命周期计划选择。</td>
+</tr>
+<tr>
+<td><code>retire</code></td>
+<td>已部署实例从清单移除工作节点后，对原节点执行排空及退场。有业务中断风险。</td>
+</tr>
+<tr>
+<td><code>scale-in</code></td>
+<td>手动指定 <code>remove_worker</code> 与 <code>remove_uid</code> 的破坏性缩容动作。完成 <code>retire</code> 后不要再次执行。</td>
+</tr>
+<tr>
+<td><code>backup</code>、<code>upgrade</code>、<code>verify</code></td>
+<td>对应迁移前备份、版本升级和升级后验收。项目声明的升级方向为 <code>v1.32.13</code> 到 <code>v1.33.13</code>。升级流程负责传递迁移上下文，详见<a href="#p3-版本变更">版本变更</a>。</td>
+</tr>
+</tbody>
+</table></article>
+<article id="p2"><h1 id="p2-仓库项目与制品">仓库、项目与制品</h1>
+<p><a href="#p1">命令总览</a> · <a href="#p0">Kubernetes 离线部署</a></p>
+<p>先看你希望执行完成后拿到什么。示例里的 <code>deploy</code> 代表本机 CLI，路径从当前工作目录算起。</p>
+<table>
+<thead>
+<tr>
+<th>目标</th>
+<th>使用的命令</th>
+<th>得到什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>更新可用版本列表</td>
+<td><code>repo update</code></td>
+<td>仓库索引</td>
+</tr>
+<tr>
+<td>单独拿到项目定义</td>
+<td><code>project install</code></td>
+<td>本机项目副本，可读取动作和模板</td>
+</tr>
+<tr>
+<td>只想检查节点</td>
+<td><code>project init</code> → <code>run precheck</code></td>
+<td>配置样例与节点报告，不用先下载 Kubernetes 镜像</td>
+</tr>
+<tr>
+<td>查看完整下载清单</td>
+<td><code>artifact generate</code></td>
+<td>可审核的 <code>manifest.yaml</code></td>
+</tr>
+<tr>
+<td>备好下载缓存</td>
+<td><code>artifact fetch</code></td>
+<td>已校验文件、镜像和一把制品锁</td>
+</tr>
+<tr>
+<td>给内网交付</td>
+<td><code>artifact export</code> → <code>artifact verify</code></td>
+<td>完整离线包与校验结果</td>
+</tr>
+<tr>
+<td>内网新建环境</td>
+<td><a href="#p3-deploy-init"><code>deploy init</code></a></td>
+<td>导入离线包并生成带项目、实例与锁的环境目录</td>
+</tr>
+</tbody>
+</table>
+<h2 id="p2-管理项目来源">管理项目来源</h2>
+<h3 id="p2-deploy-repo"><code>deploy repo</code></h3><details><summary>查看命令参数 · --help</summary><pre>管理本地和 HTTPS 项目仓库，生成发布索引
+
+Usage:
+  deploy repo [command]
+
+Examples:
+  deploy repo add team /opt/deploy/catalog
+  deploy repo list
+  deploy repo use team
+  deploy repo update team
+  deploy project search --all
+
+Available Commands:
+  add         校验并登记项目仓库
+  index       校验项目名和版本目录，生成 index.yaml
+  list        查看已登记仓库、当前来源和索引状态
+  remove      移除仓库和索引缓存，保留已安装项目、制品与实例
+  update      复查项目仓库并更新索引，省略别名时更新全部已登记仓库
+  use         切换默认项目仓库
+
+Flags:
+  -h, --help   help for repo
+
+Use &quot;deploy repo [command] --help&quot; for more information about a command.
+</pre></details>
+<p>管理本机登记的项目仓库和发布索引。这里的仓库提供 <code>deploy.yaml</code> 等项目文件。容器镜像仓库由具体项目的 <code>registry</code> 配置决定。</p>
+<pre><code class="language-sh">deploy repo --help
+</code></pre>
+<h3 id="p2-deploy-repo-add"><code>deploy repo add</code></h3><details><summary>查看命令参数 · --help</summary><pre>校验并登记项目仓库
+
+Usage:
+  deploy repo add &lt;别名&gt; &lt;目录或 HTTPS 根地址&gt; [flags]
+
+Flags:
+      --ca-file string     为此 HTTPS 仓库追加信任的 CA 证书文件
+  -h, --help               help for add
+      --token-env string   提供 HTTPS 仓库 Bearer 令牌的环境变量名
+</pre></details>
+<p>首次登记别名与本地目录或 HTTPS 根地址。下例的根地址必须能直接读到 <code>index.yaml</code>。不要填写 Git 克隆地址、网页地址或 <code>index.yaml</code> 文件名。</p>
+<pre><code class="language-sh">deploy repo add team https://raw.githubusercontent.com/yangjunyjy/deploy-projects/main
+</code></pre>
+<p>有本地副本时可另用 <code>deploy repo add localteam /opt/deploy-projects</code>。私有 HTTPS 仓库的 <code>--ca-file</code> 指定额外信任的 CA，<code>--token-env</code> 指定提供 Bearer 令牌的环境变量<strong>名</strong>。不要把令牌写进 URL 或命令。</p>
+<h3 id="p2-deploy-repo-list"><code>deploy repo list</code></h3><details><summary>查看命令参数 · --help</summary><pre>查看已登记仓库、当前来源和索引状态
+
+Usage:
+  deploy repo list [flags]
+
+Flags:
+  -h, --help   help for list
+</pre></details>
+<p>查看别名、位置、默认来源和当前生效来源。忘记 <code>team</code> 指向哪里时先查这里。</p>
+<pre><code class="language-sh">deploy repo list
+</code></pre>
+<h3 id="p2-deploy-repo-use"><code>deploy repo use</code></h3><details><summary>查看命令参数 · --help</summary><pre>切换默认项目仓库
+
+Usage:
+  deploy repo use &lt;别名&gt; [flags]
+
+Flags:
+  -h, --help   help for use
+</pre></details>
+<p>设置后续命令的默认仓库。只想在单次操作中指定来源，可给支持它的子命令传 <code>--repo team</code>。</p>
+<pre><code class="language-sh">deploy repo use team
+</code></pre>
+<h3 id="p2-deploy-repo-update"><code>deploy repo update</code></h3><details><summary>查看命令参数 · --help</summary><pre>复查项目仓库并更新索引，省略别名时更新全部已登记仓库
+
+Usage:
+  deploy repo update [别名] [flags]
+
+Flags:
+  -h, --help   help for update
+</pre></details>
+<p>重新校验并更新指定仓库的索引，省略别名会检查所有已登记仓库。旧的下载清单、已装项目和已部署实例仍保留原版本。</p>
+<pre><code class="language-sh">deploy repo update team
+</code></pre>
+<h3 id="p2-deploy-repo-remove"><code>deploy repo remove</code></h3><details><summary>查看命令参数 · --help</summary><pre>移除仓库和索引缓存，保留已安装项目、制品与实例
+
+Usage:
+  deploy repo remove &lt;别名&gt; [flags]
+
+Flags:
+  -h, --help   help for remove
+</pre></details>
+<p>移除本机的仓库登记和相关索引缓存。已安装项目、制品和实例继续保留，远端仓库不受影响。以下操作仅在退出本地示例仓库时执行。</p>
+<pre><code class="language-sh">deploy repo remove localteam
+</code></pre>
+<h3 id="p2-deploy-repo-index"><code>deploy repo index</code></h3><details><summary>查看命令参数 · --help</summary><pre>校验项目名和版本目录，生成 index.yaml
+
+Usage:
+  deploy repo index &lt;本地发布根目录&gt; [flags]
+
+Flags:
+  -h, --help   help for index
+</pre></details>
+<p>供发布者在<strong>本地发布根目录</strong>执行。检查 <code>项目名/版本/deploy.yaml</code> 的布局，计算项目摘要并写入根目录的 <code>index.yaml</code>。已发布的同名同版本内容发生变化会报冲突，需要新建版本。生成索引之后仍需按仓库的发布流程提交文件。</p>
+<pre><code class="language-sh">deploy repo index /opt/deploy-projects
+</code></pre>
+<h2 id="p2-选择并校验项目">选择并校验项目</h2>
+<h3 id="p2-deploy-project"><code>deploy project</code></h3><details><summary>查看命令参数 · --help</summary><pre>管理外置部署项目和环境模板
+
+Usage:
+  deploy project [command]
+
+Available Commands:
+  init        生成 config.yaml 和 inventory.yaml
+  inspect     查看项目、规格、输入和动作
+  install     从仓库或项目目录安装到本机
+  list        列出本机已安装的项目版本
+  path        按项目声明查询迁移顺序、各步制品版本及动作
+  search      按名称、版本或说明搜索外部项目仓库
+  validate    离线校验环境、制品声明和各个动作
+
+Flags:
+  -h, --help   help for project
+
+Use &quot;deploy project [command] --help&quot; for more information about a command.
+</pre></details>
+<p>管理项目定义与环境模板。<code>kubernetes@2.2.1-cn</code> 中 <code>@</code> 后面是<strong>项目版本</strong>，<code>--version v1.33.13</code> 指定该项目安装的<strong>产品版本</strong>。两者独立选择。</p>
+<pre><code class="language-sh">deploy project --help
+</code></pre>
+<h3 id="p2-deploy-project-search"><code>deploy project search</code></h3><details><summary>查看命令参数 · --help</summary><pre>按名称、版本或说明搜索外部项目仓库
+
+Usage:
+  deploy project search [keyword] [flags]
+
+Examples:
+  deploy project search kubernetes --all
+  deploy project search --repo team
+  deploy project search --repo team --cached
+
+Flags:
+      --all           查询全部已登记仓库，按来源分别列出
+      --cached        只读取指定或默认 HTTPS 仓库的本地索引缓存
+  -h, --help          help for search
+      --index         按 index.yaml 格式输出匹配条目，检查发布布局请用 deploy repo index
+      --repo string   只查询指定的已登记项目仓库
+</pre></details>
+<p>按名称、版本或说明搜索仓库。省略关键词可浏览整个仓库。可指定单个来源或使用 <code>--all</code> 比较多个来源。</p>
+<pre><code class="language-sh">deploy project search kubernetes --repo team
+deploy project search kubernetes --all
+</code></pre>
+<p><code>--cached</code> 只查单个 HTTPS 仓库上次成功的索引，适合暂时断网时核对版本。<code>--index</code> 以索引格式输出查询结果。<code>--all</code> 与 <code>--repo</code>、<code>--index</code>、<code>--cached</code> 互斥，<code>--cached</code> 也不能和 <code>--index</code> 同用。</p>
+<h3 id="p2-deploy-project-inspect"><code>deploy project inspect</code></h3><details><summary>查看命令参数 · --help</summary><pre>查看项目、规格、输入和动作
+
+Usage:
+  deploy project inspect &lt;project&gt; [flags]
+
+Flags:
+  -h, --help          help for inspect
+      --repo string   只查询指定的已登记项目仓库
+</pre></details>
+<p>查看项目摘要、可用规格、输入及声明的动作。例如，先确认输出中有 <code>precheck</code> 再使用它。读取外部项目时需要能访问仓库文件。</p>
+<pre><code class="language-sh">deploy project inspect kubernetes@2.2.1-cn --repo team
+</code></pre>
+<h3 id="p2-deploy-project-install"><code>deploy project install</code></h3><details><summary>查看命令参数 · --help</summary><pre>从仓库或项目目录安装到本机
+
+Usage:
+  deploy project install &lt;project&gt; [flags]
+
+Flags:
+  -h, --help          help for install
+      --repo string   只查询指定的已登记项目仓库
+</pre></details>
+<p>将仓库中的项目或本地项目目录安装到当前账户的项目存储。适合先拿剧本和模板，随后反复查看或单独预检。它不会安装 Kubernetes，完整离线打包也无需先手动执行此命令。</p>
+<pre><code class="language-sh">deploy project install kubernetes@2.2.1-cn --repo team
+</code></pre>
+<h3 id="p2-deploy-project-list"><code>deploy project list</code></h3><details><summary>查看命令参数 · --help</summary><pre>列出本机已安装的项目版本
+
+Usage:
+  deploy project list [flags]
+
+Flags:
+  -h, --help   help for list
+</pre></details>
+<p>列出当前本机存储中已安装的项目。仓库搜索能找到某版本但这里没有，表示当前存储还没有安装该版本。核对运行账户及 <code>DEPLOY_HOME</code>。</p>
+<pre><code class="language-sh">deploy project list
+</code></pre>
+<h3 id="p2-deploy-project-init"><code>deploy project init</code></h3><details><summary>查看命令参数 · --help</summary><pre>生成 config.yaml 和 inventory.yaml
+
+Usage:
+  deploy project init &lt;project&gt; [flags]
+
+Flags:
+  -h, --help             help for init
+  -o, --output string    新建的环境目录
+      --profile string   配置规格名
+      --repo string      只查询指定的已登记项目仓库
+      --version string   项目支持的目标软件版本
+</pre></details>
+<p>按项目模板在新目录生成供 <code>run -c … -i …</code> 使用的配置与清单。<code>--profile</code> 选择项目规格，<code>--version</code> 选择产品版本。适合只做预检。准备正式离线环境时，直接使用 <code>deploy init 离线包 -o lab</code>，保留它生成的环境元数据。</p>
+<pre><code class="language-sh">deploy project init kubernetes@2.2.1-cn --version v1.33.13 -o lab-precheck
+</code></pre>
+<h3 id="p2-deploy-project-validate"><code>deploy project validate</code></h3><details><summary>查看命令参数 · --help</summary><pre>离线校验环境、制品声明和各个动作
+
+Usage:
+  deploy project validate [project] [flags]
+
+Flags:
+  -c, --config string      环境配置文件
+  -h, --help               help for validate
+  -i, --inventory string   外部主机清单
+      --lock string        指定制品锁的 SHA-256
+      --project string     项目目录、名称或 name@version
+      --set stringArray    按声明传入 name=value，可重复
+</pre></details>
+<p>本地校验配置、主机清单、制品声明和项目动作，定位 YAML、必填项或动作引用问题。它不连接节点。实际主机能力由项目的 <code>run precheck</code> 检查。</p>
+<pre><code class="language-sh">deploy project validate kubernetes@2.2.1-cn \
+  -c lab/config.yaml -i lab/inventory.yaml
+</code></pre>
+<p>可改用 <code>--project</code> 明确指定项目。<code>--set name=value</code> 可以重复传入已声明的输入，<code>--lock</code> 选择本机制品锁。</p>
+<h3 id="p2-deploy-project-path"><code>deploy project path</code></h3><details><summary>查看命令参数 · --help</summary><pre>按项目声明查询迁移顺序、各步制品版本及动作
+
+Usage:
+  deploy project path &lt;project&gt; --from VERSION --to VERSION [flags]
+
+Examples:
+  deploy project path kubernetes@2.2.0 --from v1.32.13 --to v1.33.13
+
+Flags:
+      --from string   当前已部署的产品版本
+  -h, --help          help for path
+      --repo string   只查询指定的已登记项目仓库
+      --to string     计划迁移到的产品版本
+</pre></details>
+<p>发布或准备升级前，查看项目声明的迁移顺序、各步版本及所需动作。这里查的是产品版本之间的路径。不能仅凭版本号大小推断可降级。</p>
+<pre><code class="language-sh">deploy project path kubernetes@2.2.1-cn --repo team \
+  --from v1.32.13 --to v1.33.13
+</code></pre>
+<h2 id="p2-从清单到离线包">从清单到离线包</h2>
+<h3 id="p2-deploy-artifact"><code>deploy artifact</code></h3><details><summary>查看命令参数 · --help</summary><pre>准备项目制品并交付离线包
+
+Usage:
+  deploy artifact [command]
+
+Available Commands:
+  export       准备制品并导出项目离线包
+  export-path  按唯一迁移路径准备每一阶段的离线包
+  fetch        下载并校验项目制品，生成本机制品锁
+  generate     按产品版本和平台生成可编辑的制品清单
+  import       校验并导入项目、集合和制品到本机
+  list         列出本机制品锁和文件是否存在，不读取制品内容
+  verify       离线校验包内清单、锁和全部文件
+  verify-cache 离线校验已安装项目的制品锁与缓存内容
+
+Flags:
+  -h, --help   help for artifact
+
+Use &quot;deploy artifact [command] --help&quot; for more information about a command.
+</pre></details>
+<p>管理项目依赖、制品锁、缓存和完整交付包。下面的 <code>generate</code> 与 <code>export</code> 可以连续使用，单独的 <code>fetch</code> 是可选步骤。</p>
+<pre><code class="language-sh">deploy artifact --help
+</code></pre>
+<h3 id="p2-deploy-artifact-generate"><code>deploy artifact generate</code></h3><details><summary>查看命令参数 · --help</summary><pre>按产品版本和平台生成可编辑的制品清单
+
+Usage:
+  deploy artifact generate [project] [flags]
+
+Flags:
+  -c, --config string      环境配置文件
+  -h, --help               help for generate
+  -o, --output string      清单文件，默认输出到标准输出
+      --platform strings   目标平台 os/arch，可重复指定或用逗号分隔
+      --profile string     项目规格
+      --project string     项目目录、名称或 name@version
+      --repo string        只查询指定的已登记项目仓库
+      --set stringArray    按声明传入 name=value，可重复
+      --version string     项目中的产品版本
+</pre></details>
+<p>按项目、产品版本和平台展开下载清单。生成时会解析项目，业务制品在后续下载。<code>-o</code> 指定新文件，省略它或填写 <code>-</code> 时写到标准输出。<code>--platform</code> 可重复使用，实际可选值取决于项目。</p>
+<pre><code class="language-sh">deploy artifact generate kubernetes@2.2.1-cn --repo team \
+  --version v1.33.13 --platform linux/amd64 -o manifest.yaml
+</code></pre>
+<p>核对清单中的 <code>spec.project</code>、<code>projectDigest</code>、<code>version</code>、<code>platforms</code> 与下载来源。已有清单仍锁定原项目。要换项目版本请重新生成，勿直接替换摘要。</p>
+<h3 id="p2-deploy-artifact-fetch"><code>deploy artifact fetch</code></h3><details><summary>查看命令参数 · --help</summary><pre>下载并校验项目制品，生成本机制品锁
+
+Usage:
+  deploy artifact fetch [project] [flags]
+
+Flags:
+  -c, --config string      环境配置文件
+  -f, --file string        使用生成的 ArtifactManifest 清单
+  -h, --help               help for fetch
+      --lock string        指定制品锁的 SHA-256
+      --platform strings   目标平台 os/arch，可重复指定或用逗号分隔
+      --profile string     项目规格
+      --project string     项目目录、名称或 name@version
+      --repo string        只查询指定的已登记项目仓库
+      --set stringArray    按声明传入 name=value，可重复
+      --version string     项目中的产品版本
+</pre></details>
+<p>按清单下载并校验依赖，保存在当前账户的缓存中，输出 <code>lock_digest</code> 等信息。适合把下载和压缩分成两个时间段。完成后没有可直接拷走的完整离线包。</p>
+<pre><code class="language-sh">deploy artifact fetch -f manifest.yaml
+deploy artifact list
+</code></pre>
+<p>如果用项目模式，可选 <code>--repo</code>、<code>--profile</code>、<code>--version</code>、<code>--platform</code>、<code>-c</code>、<code>--set</code> 等参数。用 <code>-f</code> 时让清单决定项目与平台。</p>
+<h3 id="p2-deploy-artifact-export"><code>deploy artifact export</code></h3><details><summary>查看命令参数 · --help</summary><pre>准备制品并导出项目离线包
+
+Usage:
+  deploy artifact export [project] [flags]
+
+Flags:
+  -c, --config string      环境配置文件
+  -f, --file string        使用生成的 ArtifactManifest 清单
+  -h, --help               help for export
+      --lock string        指定制品锁的 SHA-256
+  -o, --output string      输出的 .tar.gz 离线包路径
+      --platform strings   目标平台 os/arch，可重复指定或用逗号分隔
+      --profile string     项目规格
+      --project string     项目目录、名称或 name@version
+      --repo string        只查询指定的已登记项目仓库
+      --set stringArray    按声明传入 name=value，可重复
+      --version string     项目中的产品版本
+</pre></details>
+<p>准备依赖并把项目、制品锁、制品以及项目需要的集合一起封装。优先复用通过校验的缓存，缺少内容时仍可能联网。输出路径应当是新的 <code>.tar.gz</code> 文件。</p>
+<pre><code class="language-sh">deploy artifact export -f manifest.yaml -o kubernetes-v1.33.13-linux-amd64-cn.tar.gz
+</code></pre>
+<p>另外两种用法可任选其一。直接按项目导出可省略清单，按锁导出用于复现已有的一批制品。<code>LOCK_DIGEST</code> 应换成完整锁摘要。<strong>使用 <code>-f</code> 时不要再加 <code>--repo</code> 或项目名。</strong></p>
+<pre><code class="language-sh">deploy artifact export kubernetes@2.2.1-cn --repo team \
+  --version v1.33.13 --platform linux/amd64 -o direct.tar.gz
+deploy artifact export kubernetes@2.2.1-cn --lock LOCK_DIGEST -o pinned.tar.gz
+</code></pre>
+<h3 id="p2-deploy-artifact-verify"><code>deploy artifact verify</code></h3><details><summary>查看命令参数 · --help</summary><pre>离线校验包内清单、锁和全部文件
+
+Usage:
+  deploy artifact verify &lt;bundle.tar.gz&gt; [flags]
+
+Flags:
+  -h, --help   help for verify
+      --list   校验成功后同时列出制品、目标平台、镜像名和摘要
+</pre></details>
+<p>离线检查包内清单、制品锁和全部文件。<code>--list</code> 额外显示各制品、平台及镜像摘要。交付前和传输后各执行一次。另用可信的整包摘要核对收到的文件。</p>
+<pre><code class="language-sh">deploy artifact verify kubernetes-v1.33.13-linux-amd64-cn.tar.gz --list
+</code></pre>
+<h3 id="p2-deploy-artifact-import"><code>deploy artifact import</code></h3><details><summary>查看命令参数 · --help</summary><pre>校验并导入项目、集合和制品到本机
+
+Usage:
+  deploy artifact import &lt;bundle.tar.gz&gt; [flags]
+
+Flags:
+  -h, --help             help for import
+      --init string      导入后创建新的环境目录
+      --profile string   初始化使用的项目规格
+</pre></details>
+<p>校验并将包内项目、集合及制品导入本机存储。适合已有环境需要补充缓存的情况。<code>--init 新目录</code> 可在导入后生成环境，<code>--profile</code> 需配合 <code>--init</code> 使用。首次用 <code>deploy init 包路径 -o lab</code> 已经完成导入，跳过本步即可。</p>
+<pre><code class="language-sh">deploy artifact import kubernetes-v1.33.13-linux-amd64-cn.tar.gz
+</code></pre>
+<h3 id="p2-deploy-artifact-list"><code>deploy artifact list</code></h3><details><summary>查看命令参数 · --help</summary><pre>列出本机制品锁和文件是否存在，不读取制品内容
+
+Usage:
+  deploy artifact list [flags]
+
+Flags:
+  -h, --help   help for list
+</pre></details>
+<p>列出本机制品锁及文件是否存在。该命令不读取全部制品内容。可从输出里找到 <code>lock</code> 的完整值，用于后续选锁。</p>
+<pre><code class="language-sh">deploy artifact list
+</code></pre>
+<h3 id="p2-deploy-artifact-verify-cache"><code>deploy artifact verify-cache</code></h3><details><summary>查看命令参数 · --help</summary><pre>离线校验已安装项目的制品锁与缓存内容
+
+Usage:
+  deploy artifact verify-cache &lt;项目名@项目版本&gt; [flags]
+
+Examples:
+  deploy artifact verify-cache kubernetes@2.1.0
+  deploy artifact verify-cache kubernetes@2.1.0 --lock LOCK_DIGEST
+
+Flags:
+  -h, --help          help for verify-cache
+      --lock string   选择 artifact list 中的锁摘要，存在多把锁时必填
+</pre></details>
+<p>离线读取并校验已安装项目的锁和缓存文件。同一项目存在多把锁时必须用 <code>--lock</code> 指定正确的一把，可从环境的 <code>metadata.lock</code> 核对。</p>
+<pre><code class="language-sh">deploy artifact verify-cache kubernetes@2.2.1-cn
+</code></pre>
+<h3 id="p2-deploy-artifact-export-path"><code>deploy artifact export-path</code></h3><details><summary>查看命令参数 · --help</summary><pre>按唯一迁移路径准备每一阶段的离线包
+
+Usage:
+  deploy artifact export-path &lt;项目&gt; --from &lt;原版本&gt; --to &lt;目标版本&gt; --platform &lt;os/arch&gt; -o &lt;新目录&gt; [flags]
+
+Flags:
+      --from string        当前产品版本
+  -h, --help               help for export-path
+  -o, --output string      完整交付目录，必须不存在
+      --platform strings   目标平台，可重复指定
+      --profile string     项目规格
+      --repo string        只查询指定的已登记项目仓库
+      --set stringArray    全程通用的公开制品参数 name=value
+      --to string          目标产品版本
+</pre></details>
+<p>按照项目允许的唯一迁移路径，为每一步准备离线包。先用 <code>project path</code> 审核路径。<code>-o</code> 所指目录必须不存在。输出含 <code>releases.json</code> 和按顺序编号的归档，交付时复制整个目录。</p>
+<pre><code class="language-sh">deploy artifact export-path kubernetes@2.2.1-cn --repo team \
+  --from v1.32.13 --to v1.33.13 --platform linux/amd64 -o delivery
+</code></pre>
+<p>导出只生成交付材料。修改环境和提交升级的步骤见 <a href="#p3-deploy-env-upgrade">环境与实例命令</a>。</p></article>
+<article id="p3"><h1 id="p3-环境部署与实例管理">环境、部署与实例管理</h1>
+<p><a href="#p1">命令总览</a> · <a href="#p0">Kubernetes 离线部署</a></p>
+<p>下文用 <code>deploy</code> 表示 Linux 版 <code>deploy_amd64_1.0.2</code>。如果程序就在当前目录，将命令开头的 <code>deploy</code> 换成 <code>./deploy_amd64_1.0.2</code>。示例从环境目录的上一级执行，按需要选用各节。</p>
+<table>
+<thead>
+<tr>
+<th>你要做的事</th>
+<th>从哪里开始</th>
+<th>会发生什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>准备新环境</td>
+<td><code>init</code> → 编辑两份 YAML → <code>run precheck</code></td>
+<td>在本机生成文件，预检再通过 SSH 读取新节点状态</td>
+</tr>
+<tr>
+<td>安装或调整节点</td>
+<td>准备匹配的制品 → <code>plan</code> → <code>apply</code></td>
+<td>先计算差异，确认后在目标节点执行</td>
+</tr>
+<tr>
+<td>确认已部署的内容</td>
+<td><code>instance show</code> → <code>status --plan</code> → <code>status</code></td>
+<td>先读本机记录，再核实巡检范围和现场状态</td>
+</tr>
+<tr>
+<td>变更产品版本</td>
+<td><code>env upgrade</code> 或 <code>env downgrade</code> → <code>plan</code> → <code>apply</code></td>
+<td>先准备目标配置，部署时才按项目规则迁移</td>
+</tr>
+<tr>
+<td>处理操作中断</td>
+<td><code>instance history</code> → 核实现场 → <code>resume --plan</code></td>
+<td>查清中断位置，判断能否安全续跑</td>
+</tr>
+</tbody>
+</table>
+<p>示例中，<code>prod</code> 是环境目录，<code>east</code> 是 <code>prod/config.yaml</code> 内的 <code>metadata.name</code>，也是本机的实例名。<code>prod/inventory.yaml</code> 定义节点、分组和连接方式。安装的项目、制品、实例修订和操作记录保存在控制机 <code>DEPLOY_HOME</code> 下，默认为 <code>~/.deploy</code>。更换控制机时要一并迁移这些记录。<strong>已有集群的计划若显示首次创建，请先找回原实例与已应用修订，暂停执行。</strong></p>
+<h2 id="p3-建立环境与执行动作">建立环境与执行动作</h2>
+<h3 id="p3-deploy-init"><code>deploy init</code></h3><details><summary>查看命令参数 · --help</summary><pre>从项目目录、项目仓库或已安装项目生成 config.yaml 和 inventory.yaml。
+项目名后的 @版本 选择项目版本，--version 选择该项目支持的产品版本。
+也可以直接传入离线包，校验并导入后生成环境。离线包已固定版本，不接受 --version。
+
+Usage:
+  deploy init &lt;项目目录 | 项目名[@项目版本] | 离线包&gt; -o &lt;环境目录&gt; [flags]
+
+Examples:
+  deploy init ./projects/kubernetes -o prod
+  deploy init kubernetes@2.2.0 --version 1.32 -o prod
+  deploy init kubernetes@2.1.0 --repo team --version 1.32 -o prod
+  deploy init bundle.tar.gz -o prod --name east
+
+Flags:
+  -h, --help             help for init
+      --name string      实例名称，默认采用环境目录名
+  -o, --output string    新建的环境目录
+      --profile string   配置规格名
+      --repo string      只查询指定的已登记项目仓库
+      --version string   目标产品版本，由项目声明支持的取值
+</pre></details>
+<p>选择本地项目目录、项目名或完整离线包，在 <code>-o</code> 指定的新目录生成 <code>config.yaml</code> 和 <code>inventory.yaml</code>。省略 <code>--name</code> 时采用目录名。初始化会安装项目，但不会登记实例或连接目标节点。</p>
+<p>已按<a href="#p7-登记或更新仓库">仓库首页</a>登记 <code>team</code> 后，可从仓库初始化。<code>@2.2.1-cn</code> 选择部署项目版本，<code>--version</code> 选择 Kubernetes 版本，<code>--profile</code> 选择配置规格。下例选用 <code>v1.32.13</code>，方便说明后续升级。省略产品版本时该项目默认选用 <code>v1.33.13</code>。</p>
+<pre><code class="language-sh">deploy init kubernetes@2.2.1-cn --repo team --version v1.32.13 \
+  --profile standard -o prod --name east
+</code></pre>
+<p>从仓库或项目目录初始化后，还要为安装准备匹配的制品和锁。如果已按<a href="#p7-下载国内版制品">下载国内版制品</a>生成了完整包，可以<strong>改用</strong>下面的命令一次完成校验、导入和初始化。包内已经固定产品版本，不能再指定 <code>--version</code>。</p>
+<pre><code class="language-sh">deploy init kubernetes-v1.32.13-linux-amd64-cn.tar.gz -o prod --name east
+</code></pre>
+<h3 id="p3-deploy-run"><code>deploy run</code></h3><details><summary>查看命令参数 · --help</summary><pre>执行项目或实例声明的动作
+
+Usage:
+  deploy run &lt;action&gt; [flags]
+
+Flags:
+      --check                 连接环境运行模块检查
+  -c, --config string         环境配置文件
+      --confirm-destructive   明确批准本次破坏性动作
+      --diff                  显示变更摘要
+      --forks int             并发主机数 (default 5)
+  -h, --help                  help for run
+      --instance string       直接指定实例名
+  -i, --inventory string      外部主机清单
+      --limit strings         缩小目标主机范围
+      --list-hosts            列出选择的主机
+      --list-tags             列出标签
+      --list-tasks            列出选择的任务
+      --lock string           指定制品锁的 SHA-256
+      --log-file string       运行日志路径
+      --plan                  只显示本地计划，不连接主机
+      --project string        项目目录、名称或 name@version
+      --set stringArray       按声明传入 name=value，可重复
+      --skip-tags strings     跳过指定标签
+      --tags strings          仅选择指定标签
+  -y, --yes                   跳过常规部署确认
+</pre></details>
+<p>执行项目声明的单个动作。先编辑环境文件，核对主机分组、地址、SSH 用户、主机密钥和免交互提权。下例要求控制机已安装 <code>kubernetes@2.2.1-cn</code>，通过 SSH 对所有新装节点进行<a href="#p7-安装前检查">安装前检查</a>。该动作声明 <code>requires: []</code>，无需提前下载 Kubernetes 制品或登记实例。</p>
+<pre><code class="language-sh">deploy run precheck --project kubernetes@2.2.1-cn \
+  -c prod/config.yaml -i prod/inventory.yaml --log-file precheck.jsonl
+</code></pre>
+<p>逐台处理 <code>FAIL</code>，评估 <code>WARN</code>。仅有 <code>PASS</code> 和 <code>WARN</code> 时退出码为 0，出现失败或连接错误时为非零。敏感输入可能使报告明细被隐藏。<code>precheck</code> 仅适用于新装，安装、扩容和升级不会自动调用它。</p>
+<ul>
+<li><code>--plan</code> 只在本机预览，<code>--list-hosts</code>、<code>--list-tasks</code>、<code>--list-tags</code> 可查看选择范围。<code>--check</code> 可能连接主机，但会跳过预检脚本。要看实际报告，请使用上面的命令。<code>--diff</code> 单独使用仍可能执行变更。</li>
+<li><code>--limit worker01</code> 可复查单台机器。其他动作可能将任务委派给控制面，限制主机时也应核对实际执行目标。<code>--tags</code> 和 <code>--skip-tags</code> 可按标签筛选任务。</li>
+<li><code>--instance east</code> 改用当前登记修订，不能同时传 <code>--project</code>、<code>-c</code>、<code>-i</code> 或 <code>--lock</code>。可重复传入 <code>--set name=value</code>，按实例运行时只接受动作声明的参数。手动运行不会更新已应用修订。</li>
+</ul>
+<p><a href="#p9">本项目</a>的 <code>backup</code>、<code>upgrade</code>、<code>verify</code> 属于版本迁移流程，不能直接交给 <code>run</code>。单独备份用 <code>deploy backup create</code>，升级通过 <code>env upgrade</code>、<code>plan</code>、<code>apply</code> 完成。手动运行 <code>retire</code> 必须用 <code>--limit</code> 指定一个明确的工作节点，<code>scale-in</code> 则需要传入 <code>remove_worker</code> 和经核实的 <code>remove_uid</code>。两者都会移除节点，已用 <code>apply</code> 管理的环境建议先修改清单并预览差异。</p>
+<h3 id="p3-deploy-plan"><code>deploy plan</code></h3><details><summary>查看命令参数 · --help</summary><pre>预览部署差异，默认只在本机计算。
+默认读取当前目录中的 config.yaml 和 inventory.yaml。
+可用 --instance 指定已登记的实例，或用 -c 和 -i 指定文件。旧写法 -f prod 继续可用。
+
+Usage:
+  deploy plan [环境目录] [flags]
+
+Examples:
+  deploy plan prod
+  deploy plan
+  deploy plan --instance lab
+  deploy plan -c prod/config.yaml -i prod/inventory.yaml
+  deploy plan prod --json
+  deploy plan prod --refresh
+
+Flags:
+  -c, --config string          环境配置文件
+  -f, --file string            兼容写法，等同于传入环境目录
+      --forks int              动作内并发主机数 (default 5)
+  -h, --help                   help for plan
+      --instance string        实例名，默认采用环境声明的名称，旧环境回退到目录名
+  -i, --inventory string       外部主机清单
+      --json                   只输出结构化计划
+      --lock string            指定制品锁的 SHA-256
+      --project string         项目目录、名称或 name@version
+      --refresh                执行已部署实例的 status 动作检查现场，可能连接主机
+      --restore-point string   restore 策略使用的已核实恢复点 ID
+      --set stringArray        按声明传入 name=value，可重复
+  -y, --yes                    跳过 --refresh 执行 status 时的常规确认
+</pre></details>
+<p>按项目生命周期规则比较目标和上次成功应用的修订。默认只在本机计算，无参数时读取当前目录。传目录、使用兼容写法 <code>-f prod</code> 或用 <code>-c</code>、<code>-i</code> 分别指定配置与清单，三种方式选一种。</p>
+<pre><code class="language-sh">deploy plan prod --json
+</code></pre>
+<p>检查 <code>applied_revision</code>、<code>lock_digest</code> 和 <code>changes</code>，尤其是每步的动作、主机、<code>destructive</code> 与 <code>completed</code>。顶层 <code>digest</code> 是本次计划摘要，供 <code>apply --expect-plan</code> 使用。<code>--forks</code> 控制动作内并发主机数，默认 5，提交时应与预览一致。</p>
+<pre><code class="language-sh">deploy plan --instance east
+</code></pre>
+<p>单独用 <code>--instance</code> 比较最新登记修订与已应用修订，忽略尚未登记的文件修改。已有部署还可以用 <code>deploy plan prod --refresh</code> 运行项目的 <code>status</code> 动作核实现场，可能连接主机，不能与 <code>--json</code> 同用。</p>
+<h3 id="p3-deploy-apply"><code>deploy apply</code></h3><details><summary>查看命令参数 · --help</summary><pre>根据项目生命周期规则执行差异并记录成功结果。
+默认读取当前目录中的 config.yaml 和 inventory.yaml。
+可用 --instance 指定已登记的实例，或用 -c 和 -i 指定文件。旧写法 -f prod 继续可用。
+
+Usage:
+  deploy apply [环境目录] [flags]
+
+Examples:
+  deploy apply prod
+  deploy apply
+  deploy apply --instance lab
+  deploy apply -c prod/config.yaml -i prod/inventory.yaml
+  deploy apply prod --expect-plan PLAN_DIGEST
+
+Flags:
+  -c, --config string          环境配置文件
+      --confirm-destructive    额外批准本次计划中的破坏性动作
+      --expect-plan string     仅在当前计划与核对过的计划摘要相同时执行
+  -f, --file string            兼容写法，等同于传入环境目录
+      --forks int              动作内并发主机数 (default 5)
+  -h, --help                   help for apply
+      --instance string        实例名，默认采用环境声明的名称，旧环境回退到目录名
+  -i, --inventory string       外部主机清单
+      --lock string            指定制品锁的 SHA-256
+      --log-file string        追加运行事件到 JSONL 文件
+      --project string         项目目录、名称或 name@version
+      --restore-point string   restore 策略使用的已核实恢复点 ID
+      --set stringArray        按声明传入 name=value，可重复
+  -y, --yes                    跳过常规确认，包括本次展示的关键或受限任务
+</pre></details>
+<p>采用与 <code>plan</code> 相同的环境选择方式。将 <code>PLAN_DIGEST</code> 换成刚审阅的计划顶层 <code>digest</code>。命令会重新计算计划，摘要不同就停止。摘要相符后仍需确认。<code>--log-file</code> 会把运行事件追加到指定 JSONL 文件。</p>
+<pre><code class="language-sh">deploy apply prod --expect-plan PLAN_DIGEST --log-file apply.jsonl
+</code></pre>
+<p>首次确认并开始执行时会登记实例。此项目首次执行 <code>install</code>，以后在清单中增加或移除工作节点会分别规划 <code>scale-out</code> 或 <code>retire</code>。先核对移除对象和工作负载，尤其要防止误删清单行。整个批次成功后才推进已应用修订，失败时现场可能已部分改变。</p>
+<p><code>-y</code> 跳过常规确认，包含本次展示的关键或受限任务。破坏性动作还需单独确认，自动执行时使用 <code>--confirm-destructive</code> 明确批准。请在确认影响、备份及恢复条件后再授权。</p>
+<h3 id="p3-deploy-status"><code>deploy status</code></h3><details><summary>查看命令参数 · --help</summary><pre>使用实例已部署的修订执行项目的 status 动作，可能连接主机。
+省略参数时使用当前目录。若参数是目录，优先读取环境中的实例名，不使用尚未应用的修改。
+同名目录存在时，可用 --instance 强制指定实例。仅查看本地记录请用 instance show。
+
+Usage:
+  deploy status [实例名或环境目录] [flags]
+
+Examples:
+  deploy status prod
+  deploy status --instance lab --plan
+  deploy status
+
+Flags:
+      --forks int         并发主机数 (default 5)
+  -h, --help              help for status
+      --instance string   直接指定实例名
+      --log-file string   运行日志路径
+      --plan              只显示本地计划，不连接主机
+  -y, --yes               跳过常规部署确认
+</pre></details>
+<p>调用项目声明的非破坏性 <code>status</code> 动作巡检已部署环境。先预览目标，确认后再连接主机。正式巡检会产生操作记录。</p>
+<pre><code class="language-sh">deploy status prod --plan
+deploy status --instance east
+</code></pre>
+<p>可传环境目录或实例名，默认取当前目录。同名目录优先，<code>--instance</code> 可单独按名称选择。巡检要求最新登记修订已经应用，且没有部分完成的批次。仅需查看本机记录时用 <code>deploy instance show east</code>。<code>deploy run status --instance east --plan</code> 预览的是最新登记修订，可能包含尚未部署的内容。</p>
+<h3 id="p3-deploy-tui"><code>deploy tui</code></h3><details><summary>查看命令参数 · --help</summary><pre>在本机交互终端中查看实例、编辑环境、预览计划和确认执行。
+按 5 进入原生剧本工作台，或用 --playbook 直接打开。
+控制台与命令行共用 DEPLOY_HOME，不需要启动服务端。
+
+Usage:
+  deploy tui [环境目录] [flags]
+
+Examples:
+  deploy tui
+  deploy tui prod
+  deploy tui --playbook
+
+Flags:
+  -h, --help       help for tui
+      --playbook   直接进入原生剧本工作台
+</pre></details>
+<p>在交互终端打开部署控制台。可省略目录或指定现有环境。按 <code>1</code> 至 <code>4</code> 进入环境、项目、制品或历史页面。在控制台保存和执行会使用同一套本地文件、实例记录与目标主机，请照常核对计划。</p>
+<pre><code class="language-sh">deploy tui prod
+</code></pre>
+<p>按 <code>5</code> 打开独立剧本工作台，或直接运行 <code>deploy tui --playbook</code>。<code>--playbook</code> 不能与环境目录同用。</p>
+<h2 id="p3-版本变更">版本变更</h2>
+<h3 id="p3-deploy-env"><code>deploy env</code></h3><details><summary>查看命令参数 · --help</summary><pre>准备已部署环境的版本变更
+
+Usage:
+  deploy env [command]
+
+Available Commands:
+  downgrade   按项目规则准备降级配置，只导入制品和更新目标，不执行部署
+  upgrade     按项目规则准备升级配置，只导入制品和更新目标，不执行部署
+
+Flags:
+  -h, --help   help for env
+
+Use &quot;deploy env [command] --help&quot; for more information about a command.
+</pre></details>
+<p>用完整离线包为<strong>已有环境</strong>准备一个目标版本。先核对实例的已应用修订和<a href="#p9">项目迁移规则</a>，备份原环境目录。配置需要保留 <code>metadata.name</code> 和 <code>metadata.project</code>。每次只准备一段迁移，主机、连接信息和其他参数变更请分开处理。</p>
+<pre><code class="language-sh">deploy env --help
+</code></pre>
+<p>两个子命令的 <code>--plan</code> 都会校验并导入项目和制品到本机缓存，环境文件保持原样。去掉 <code>--plan</code> 后会写入 <code>config.yaml</code>，仍需另行执行 <code>plan</code> 和 <code>apply</code> 才会部署。<code>STAGE_DIGEST</code> 表示准备阶段预览返回的摘要，只用于 <code>--expect-stage</code>。</p>
+<h3 id="p3-deploy-env-upgrade"><code>deploy env upgrade</code></h3><details><summary>查看命令参数 · --help</summary><pre>按项目规则准备升级配置，只导入制品和更新目标，不执行部署
+
+Usage:
+  deploy env upgrade &lt;环境目录&gt; --bundle &lt;离线包&gt; [flags]
+
+Flags:
+      --bundle string          目标版本的完整离线包
+      --expect-stage string    仅当环境和离线包仍符合已审阅的准备摘要时写入
+  -h, --help                   help for upgrade
+      --plan                   导入并校验包，仅预览变更，不更新环境文件
+      --restore-point string   restore 策略对应的已核实恢复点 ID
+</pre></details>
+<p>假设 <code>prod</code> 已成功部署 <code>v1.32.13</code>，目标包为同一项目支持的 <code>v1.33.13</code>。该项目要求单控制面 <code>master01</code>、本机单成员 etcd、至少两台工作节点，节点需有 Python 3.8 或更高版本。先核对可调度容量、驱逐预算、备份和维护窗口。升级时单控制面的 API 可能短暂中断。</p>
+<pre><code class="language-sh">deploy env upgrade prod --bundle kubernetes-v1.33.13-linux-amd64-cn.tar.gz --plan
+</code></pre>
+<p>确认方向和目标后，替换准备摘要再写入配置。检查后续部署计划中是否依次包含备份、升级和验证，再用这份计划的 <code>digest</code> 执行 <code>apply</code>。</p>
+<pre><code class="language-sh">deploy env upgrade prod --bundle kubernetes-v1.33.13-linux-amd64-cn.tar.gz \
+  --expect-stage STAGE_DIGEST
+deploy plan prod --json
+</code></pre>
+<h3 id="p3-deploy-env-downgrade"><code>deploy env downgrade</code></h3><details><summary>查看命令参数 · --help</summary><pre>按项目规则准备降级配置，只导入制品和更新目标，不执行部署
+
+Usage:
+  deploy env downgrade &lt;环境目录&gt; --bundle &lt;离线包&gt; [flags]
+
+Flags:
+      --bundle string          目标版本的完整离线包
+      --expect-stage string    仅当环境和离线包仍符合已审阅的准备摘要时写入
+  -h, --help                   help for downgrade
+      --plan                   导入并校验包，仅预览变更，不更新环境文件
+      --restore-point string   restore 策略对应的已核实恢复点 ID
+</pre></details>
+<p>用旧产品版本的完整包准备降级，要求项目明确允许该方向。<strong><code>kubernetes@2.2.1-cn</code> 禁止从 <code>v1.33.13</code> 直接降到 <code>v1.32.13</code>。</strong> 以下用其他项目的环境目录 <code>orders-prod</code> 和旧版包 <code>older.tar.gz</code> 示范，请替换为实际路径。</p>
+<pre><code class="language-sh">deploy env downgrade orders-prod --bundle older.tar.gz --plan
+</code></pre>
+<p>允许原地降级时，核对后把 <code>--plan</code> 换成 <code>--expect-stage STAGE_DIGEST</code> 写入配置。采用 <code>restore</code> 策略时，从预览开始额外传 <code>--restore-point BACKUP_ID</code>，使用该实例目标版本的已核实备份编号。恢复点不会写进配置，准备写入、后续 <code>plan</code> 和 <code>apply</code> 均需传入同一编号。先保全恢复点之后产生的新数据。</p>
+<h2 id="p3-备份与故障恢复">备份与故障恢复</h2>
+<h3 id="p3-deploy-backup"><code>deploy backup</code></h3><details><summary>查看命令参数 · --help</summary><pre>执行项目备份并查看可核实的恢复点
+
+Usage:
+  deploy backup [command]
+
+Available Commands:
+  create      执行项目的备份动作，不改变已应用基准
+  list        列出已成功完成的项目备份记录
+
+Flags:
+  -h, --help   help for backup
+
+Use &quot;deploy backup [command] --help&quot; for more information about a command.
+</pre></details>
+<p>通过项目定义的备份动作创建恢复点，或从本机记录中查找成功的备份。备份范围、文件位置和保留方式由具体项目决定。</p>
+<pre><code class="language-sh">deploy backup --help
+</code></pre>
+<p><code>backup create</code>、<code>backup list</code>、<code>resume</code> 和 <code>rollback</code> 都接受一个环境目录或实例名，省略时使用当前目录。同名目录优先，也可单独用 <code>--instance east</code> 指定实例。</p>
+<p><strong><code>backup create</code>、<code>resume</code>、<code>rollback</code> 不加 <code>--plan</code> 会进入执行流程。</strong> 仅预览时可加 <code>--json</code> 读取结构化计划，不同时使用 <code>-y</code>、<code>--confirm-destructive</code>、<code>--expect-plan</code> 或 <code>--log-file</code>。执行时用相应预览的顶层 <code>digest</code> 替换示例中的 <code>PLAN_DIGEST</code>，每次单独核对。</p>
+<h3 id="p3-deploy-backup-create"><code>deploy backup create</code></h3><details><summary>查看命令参数 · --help</summary><pre>执行项目的备份动作，不改变已应用基准
+
+Usage:
+  deploy backup create [实例名或环境目录] [flags]
+
+Examples:
+  deploy backup create prod --plan
+  deploy backup create prod
+  deploy backup list prod
+
+Flags:
+      --confirm-destructive   额外批准本次计划中的破坏性动作
+      --expect-plan string    按已核对的计划摘要执行
+      --forks int             动作内并发主机数 (default 5)
+  -h, --help                  help for create
+      --instance string       按实例名操作，忽略同名目录
+      --json                  配合 --plan 输出结构化结果
+      --log-file string       追加运行事件到 JSONL 文件
+      --plan                  只在本机检查计划，禁止下发变更
+  -y, --yes                   跳过常规确认
+</pre></details>
+<p>为已有部署单独执行备份。当前版本需要有可确定的备份动作。下例先在本机预览，再按已审核的摘要执行。备份会连接节点并写入文件，不会推进已应用修订。</p>
+<pre><code class="language-sh">deploy backup create prod --plan --json
+deploy backup create prod --expect-plan PLAN_DIGEST
+</code></pre>
+<p>此 Kubernetes 项目的备份脚本要求源版本为 <code>v1.32.13</code>，并检查上述升级拓扑和 Python 条件。各节点将文件写入 <code>/var/backups/deploy-k8s/BACKUP_ID/</code>，控制面还保存 etcd 快照。证书、私钥及快照应逐机核验并转存到受控位置。持久卷和外部数据库需另行备份。正式升级仍会创建新的恢复点，独立备份后请重新生成部署计划。</p>
+<h3 id="p3-deploy-backup-list"><code>deploy backup list</code></h3><details><summary>查看命令参数 · --help</summary><pre>列出已成功完成的项目备份记录
+
+Usage:
+  deploy backup list [实例名或环境目录] [flags]
+
+Flags:
+  -h, --help              help for list
+      --instance string   按实例名查询，忽略同名目录
+</pre></details>
+<p>从本机读取该实例成功完成的备份记录。JSON 中用 <code>backup_id</code> 定位备份目录，用 <code>revision</code>、<code>version</code>、<code>operation</code> 对照当时的修订、产品版本和操作历史。</p>
+<pre><code class="language-sh">deploy backup list --instance east
+</code></pre>
+<p>预览、失败或结果未知的操作不会产生成功记录。恢复前还须确认备份文件存在、完整且可恢复。</p>
+<h3 id="p3-deploy-resume"><code>deploy resume</code></h3><details><summary>查看命令参数 · --help</summary><pre>核对未完成的批次并从首个未成功的阶段继续
+
+Usage:
+  deploy resume [实例名或环境目录] [flags]
+
+Examples:
+  deploy resume prod --plan
+  deploy resume prod --expect-plan PLAN_DIGEST
+
+Flags:
+      --confirm-destructive   额外批准本次计划中的破坏性动作
+      --expect-plan string    按已核对的计划摘要执行
+      --forks int             动作内并发主机数 (default 5)
+  -h, --help                  help for resume
+      --instance string       按实例名操作，忽略同名目录
+      --json                  配合 --plan 输出结构化结果
+      --log-file string       追加运行事件到 JSONL 文件
+      --plan                  只在本机检查计划，禁止下发变更
+  -y, --yes                   跳过常规确认
+</pre></details>
+<p>在已有步骤确认成功的批次中，从第一个未成功的阶段继续。先查 <code>instance history</code> 和实际节点状态，处理结果未知的操作。保留同一项目、锁、主机清单、附属变量、配置及已有备份。</p>
+<pre><code class="language-sh">deploy resume prod --plan --json
+deploy resume prod --expect-plan PLAN_DIGEST
+</code></pre>
+<p>预览中核对已成功的步骤会被跳过。若升级成功而验证失败，续跑应只剩验证。若升级中途失败，该动作可能从头执行，先确认重跑安全。尚无步骤确认成功时没有可续跑的批次，处理故障后重新用 <code>deploy plan prod</code> 检查。</p>
+<h3 id="p3-deploy-rollback"><code>deploy rollback</code></h3><details><summary>查看命令参数 · --help</summary><pre>通过项目声明的反向迁移回到历史修订的产品版本，不改写工作目录
+
+Usage:
+  deploy rollback [实例名或环境目录] [flags]
+
+Examples:
+  deploy rollback prod --revision 3 --plan
+  deploy rollback prod --revision 3 --restore-point BACKUP_ID --plan
+
+Flags:
+      --confirm-destructive    额外批准本次计划中的破坏性动作
+      --expect-plan string     按已核对的计划摘要执行
+      --forks int              动作内并发主机数 (default 5)
+  -h, --help                   help for rollback
+      --instance string        按实例名操作，忽略同名目录
+      --json                   配合 --plan 输出结构化结果
+      --log-file string        追加运行事件到 JSONL 文件
+      --plan                   只在本机检查计划，禁止下发变更
+      --restore-point string   restore 策略对应的已核实恢复点 ID
+      --revision int           已核实的历史环境修订号
+  -y, --yes                    跳过常规确认
+</pre></details>
+<p>通过项目支持的反向迁移回到同一实例的历史产品版本。<code>--revision</code> 必填，目标修订必须早于已应用修订，且其项目能处理当前版本和对应的反向迁移。主机或其他配置同时变化时会停止。此命令同样受 Kubernetes 禁止降级的规则约束。</p>
+<p>以下假设其他项目的 <code>orders-prod</code> 要回到修订 3 的产品版本，且允许原地回退。请替换为实际环境、修订号和预览摘要。</p>
+<pre><code class="language-sh">deploy rollback orders-prod --revision 3 --plan --json
+deploy rollback orders-prod --revision 3 --expect-plan PLAN_DIGEST
+</code></pre>
+<p>若采用 <code>restore</code>，预览和执行还须加 <code>--restore-point BACKUP_ID</code>，备份应属于该实例、目标修订和目标产品版本。成功后会记录新的已应用修订并保留历史。工作目录的 YAML 不会自动回写，下一次部署前先同步文件，以免再次升级。</p>
+<h2 id="p3-实例记录与人工核实">实例记录与人工核实</h2>
+<h3 id="p3-deploy-instance"><code>deploy instance</code></h3><details><summary>查看命令参数 · --help</summary><pre>管理本地部署实例、环境修订和操作历史
+
+Usage:
+  deploy instance [command]
+
+Available Commands:
+  adopt       核实现场后将指定修订登记为已部署基准，不执行剧本
+  create      登记项目和环境，不执行部署
+  history     查看动作、逐主机结果和待核实记录
+  list        列出本机已登记的实例和部署进度
+  resolve     记录人工核实依据并解除指定操作的占用
+  show        查看实例固定的项目版本和环境摘要
+  update      替换指定的环境输入，未指定的字段沿用上次修订，不执行部署
+
+Flags:
+  -h, --help   help for instance
+
+Use &quot;deploy instance [command] --help&quot; for more information about a command.
+</pre></details>
+<p>管理控制机上的实例、修订和操作历史。修订保存一组项目、配置和主机输入。登记后还要通过部署或核实接管才会有已应用基准。只用 <code>init</code> 创建目录时，列表里还没有该实例。</p>
+<pre><code class="language-sh">deploy instance --help
+</code></pre>
+<h3 id="p3-deploy-instance-list"><code>deploy instance list</code></h3><details><summary>查看命令参数 · --help</summary><pre>列出本机已登记的实例和部署进度
+
+Usage:
+  deploy instance list [flags]
+
+Flags:
+  -h, --help   help for list
+</pre></details>
+<p>列出本机全部实例的 JSON 摘要。用 <code>last_action</code> 和 <code>status</code> 看最近一次操作。<code>pending</code> 为真时可能正在执行或等待核实，<code>completed</code> 表示未完成批次中已成功的步数。</p>
+<pre><code class="language-sh">deploy instance list
+</code></pre>
+<h3 id="p3-deploy-instance-show"><code>deploy instance show</code></h3><details><summary>查看命令参数 · --help</summary><pre>查看实例固定的项目版本和环境摘要
+
+Usage:
+  deploy instance show &lt;id&gt; [flags]
+
+Flags:
+  -h, --help           help for show
+      --revision int   历史环境修订号，默认查看当前修订
+</pre></details>
+<p>查看指定实例。省略 <code>--revision</code> 或传 0 表示最新登记修订，指定历史修订号只查询，不会切换版本。</p>
+<pre><code class="language-sh">deploy instance show east
+deploy instance show east --revision 1
+</code></pre>
+<p><code>revision</code> 是当前查看的修订。<code>applied_revision</code> 和 <code>completed_steps</code> 始终反映实例当前的已应用基准和部分成功步数，零值可能省略。还可对照 <code>project_digest</code>、<code>lock_digest</code> 与 <code>environment_digest</code> 核实项目、锁和环境输入。</p>
+<h3 id="p3-deploy-instance-history"><code>deploy instance history</code></h3><details><summary>查看命令参数 · --help</summary><pre>查看动作、逐主机结果和待核实记录
+
+Usage:
+  deploy instance history &lt;id&gt; [flags]
+
+Flags:
+  -h, --help   help for history
+</pre></details>
+<p>按实例查看执行记录。先找最后一次动作的 <code>operation</code>、<code>revision</code> 和 <code>status</code>，再用 <code>run_id</code> 对照运行日志，用 <code>hosts</code> 查看逐机结果。<code>check_mode</code> 可区分检查与正式执行。</p>
+<pre><code class="language-sh">deploy instance history east
+</code></pre>
+<p>只有开始时间，或 <code>unknown</code> 为真且没有 <code>resolved_at</code> 时，先核实进程和远端实际状态。已结束且结果明确的普通失败无需 <code>resolve</code>。</p>
+<h3 id="p3-deploy-instance-create"><code>deploy instance create</code></h3><details><summary>查看命令参数 · --help</summary><pre>登记项目和环境，不执行部署
+
+Usage:
+  deploy instance create &lt;id&gt; [flags]
+
+Flags:
+  -c, --config string      环境配置文件
+  -h, --help               help for create
+  -i, --inventory string   外部主机清单
+      --lock string        指定制品锁的 SHA-256
+      --project string     项目目录、名称或 name@version
+</pre></details>
+<p>手工登记一个全新的实例，适合仅提供手动动作的项目或准备接管既有部署。常规首次 <code>apply</code> 会自动登记，可跳过此步。实例名必须未占用，且与配置中的 <code>metadata.name</code> 一致。有业务制品的项目须先备好匹配的锁和已校验的缓存。用 <code>deploy artifact list</code> 查到的实际锁摘要替换 <code>LOCK_DIGEST</code>。</p>
+<pre><code class="language-sh">deploy instance create east --project kubernetes@2.2.1-cn \
+  -c prod/config.yaml -i prod/inventory.yaml --lock LOCK_DIGEST
+</code></pre>
+<p>此操作保存初始修订，不会运行安装。即使下一步只运行无制品依赖的动作，登记时仍需满足项目制品要求。只做新装预检可直接使用前文 <code>run precheck</code> 的文件方式。</p>
+<h3 id="p3-deploy-instance-update"><code>deploy instance update</code></h3><details><summary>查看命令参数 · --help</summary><pre>替换指定的环境输入，未指定的字段沿用上次修订，不执行部署
+
+Usage:
+  deploy instance update &lt;id&gt; [flags]
+
+Flags:
+  -c, --config string      环境配置文件
+  -h, --help               help for update
+  -i, --inventory string   外部主机清单
+      --lock string        指定制品锁的 SHA-256
+      --project string     项目目录、名称或 name@version
+</pre></details>
+<p>给已有实例登记新修订。至少提供 <code>-c</code>、<code>-i</code>、<code>--project</code>、<code>--lock</code> 之一，其他输入沿用上一修订。修改清单旁的 <code>host_vars/</code> 或 <code>group_vars/</code> 后也要重新提交清单。</p>
+<pre><code class="language-sh">deploy instance update east -i prod/inventory.yaml
+deploy plan --instance east
+</code></pre>
+<p><code>create</code> 和 <code>update</code> 都不接受 <code>--set</code>，长期参数请写入配置文件。更换项目版本时保持项目名一致，同步核对配置与制品锁。更新登记不会自动部署，也不会把显式传入的锁回写到环境文件。</p>
+<h3 id="p3-deploy-instance-resolve"><code>deploy instance resolve</code></h3><details><summary>查看命令参数 · --help</summary><pre>确认原进程已停止，核对运行记录、目标环境和业务日志后解除占用。保留原结果，不补发命令。
+
+Usage:
+  deploy instance resolve &lt;id&gt; [flags]
+
+Flags:
+  -h, --help               help for resolve
+      --note string        核实依据，请勿填写凭据或敏感信息
+      --operation string   待核实的操作 ID
+</pre></details>
+<p>仅在确认原执行进程已经停止、现场结果已逐项核实后，解除待核实操作的占用。用 <code>history</code> 的 <code>operation</code> 字段替换 <code>OPERATION_ID</code>，不要填 <code>run_id</code>。下例和 <code>adopt</code> 均要求先将环境变量 <code>EVIDENCE</code> 设为实际核实时间、证据编号和结论。备注必须为非空单行，最多 4096 字节，不要包含凭据。</p>
+<pre><code class="language-sh">deploy instance resolve east --operation OPERATION_ID \
+  --note &quot;${EVIDENCE:?请先填写本次核实依据}&quot;
+</code></pre>
+<p>再查历史确认 <code>resolved_at</code> 和 <code>note</code>。原记录可能仍有 <code>unknown: true</code>。解除占用不会重试任务、改写原结果或推进已应用修订。</p>
+<h3 id="p3-deploy-instance-adopt"><code>deploy instance adopt</code></h3><details><summary>查看命令参数 · --help</summary><pre>核实现场后将指定修订登记为已部署基准，不执行剧本
+
+Usage:
+  deploy instance adopt &lt;id&gt; [flags]
+
+Flags:
+  -h, --help           help for adopt
+      --note string    现场核实依据，不能包含凭据
+      --revision int   已核实与现场完全一致的修订号
+</pre></details>
+<p>将人工核实过的既有修订标记为已应用。先排除运行中和待核实的操作，独立确认所有节点、项目、版本、锁及配置与目标修订完全一致。下例假设现场与修订 1 一致，执行前请替换为实际修订号和本次核实依据。</p>
+<pre><code class="language-sh">deploy instance adopt east --revision 1 \
+  --note &quot;${EVIDENCE:?请先填写本次核实依据}&quot;
+</code></pre>
+<p><strong>此操作直接修改本机部署基准并清除部分完成的进度。</strong> 它会记录接管依据，不会连接节点验证或补做部署。接管后用 <code>deploy instance show east</code> 和 <code>deploy plan prod</code> 再次核对，避免遗漏尚未执行的变更。</p></article>
+<article id="p4"><h1 id="p4-集合kubernetes-回执与独立剧本">集合、Kubernetes 回执与独立剧本</h1>
+<p><a href="#p1">命令总览</a> · <a href="#p0">Kubernetes 离线部署</a></p>
+<p>下文用 <code>deploy</code> 表示可执行文件。若直接在下载目录运行，请将命令开头的 <code>deploy</code> 换成 <code>./deploy_amd64_1.0.2</code>。</p>
+<table>
+<thead>
+<tr>
+<th>手头的任务</th>
+<th>命令入口</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>打包、分发或安装外部模块集合</td>
+<td><code>deploy collection</code> 或 <code>deploy galaxy collection</code></td>
+</tr>
+<tr>
+<td>根据 Kubernetes 模块返回的 ID 查回执或取日志</td>
+<td><code>deploy kube</code></td>
+</tr>
+<tr>
+<td>预览、检查或运行含 <code>plays</code> 的独立 YAML 剧本</td>
+<td><code>deploy playbook run</code></td>
+</tr>
+</tbody>
+</table>
+<p>要下载本仓库的 Kubernetes 安装制品，请用 <a href="#p7-下载国内版制品"><code>deploy artifact export</code></a>。要执行项目的 <code>precheck</code> 动作，请看<a href="#p7-安装前检查">安装前检查</a>。</p>
+<h2 id="p4-集合的本地打包与离线安装">集合的本地打包与离线安装</h2>
+<h3 id="p4-deploy-collection"><code>deploy collection</code></h3><details><summary>查看命令参数 · --help</summary><pre>创建、构建、安装、验证和发布集合
+
+Usage:
+  deploy collection [command]
+
+Available Commands:
+  build       Build namespace-name-version.tar.gz artifacts
+  download    Download collections and resolve their dependencies
+  init        Create the standard collection source structure
+  install     Install collections and resolve their dependencies
+  list        List installed and source collections in search order
+  publish     Publish an artifact to a Galaxy v2/v3 server
+  verify      Verify installed manifests and every payload checksum
+
+Flags:
+  -h, --help   help for collection
+
+Use &quot;deploy collection [command] --help&quot; for more information about a command.
+</pre></details>
+<p>管理外部集合。先用帮助查看可用操作。集合名由命名空间和名称组成，如 <code>lab.tools</code>。调用集合中的模块时再加模块名，如 <code>lab.tools.echo</code>。内置的 <code>system.core</code> 等集合随 CLI 提供。</p>
+<pre><code class="language-sh">deploy collection --help
+</code></pre>
+<p>下面从空工作目录开始，按顺序执行到 <code>verify</code> 即可练习本地打包与安装。发布步骤独立，需要真实的发布包与权限。</p>
+<h3 id="p4-deploy-collection-init"><code>deploy collection init</code></h3><details><summary>查看命令参数 · --help</summary><pre>Create the standard collection source structure
+
+Usage:
+  deploy collection init namespace.name [flags]
+
+Flags:
+  -f, --force              Replace generated skeleton files
+  -h, --help               help for init
+      --init-path string   Parent directory for namespace/name (default &quot;.&quot;)
+</pre></details>
+<p>传入一个集合名创建源码目录。默认在当前目录下创建，<code>--init-path</code> 可改父目录。示例生成 <code>workspace/lab/tools/</code>，含初始版本为 <code>1.0.0</code> 的 <code>galaxy.yml</code>、README、插件和角色目录。初始集合没有可调用的模块。</p>
+<pre><code class="language-sh">deploy collection init lab.tools --init-path ./workspace
+</code></pre>
+<p>目录已存在时默认报错。<code>-f/--force</code> 会覆盖生成的同名文件，可能丢失对元数据和说明文档的修改。</p>
+<h3 id="p4-deploy-collection-build"><code>deploy collection build</code></h3><details><summary>查看命令参数 · --help</summary><pre>Build namespace-name-version.tar.gz artifacts
+
+Usage:
+  deploy collection build [collection-directory...] [flags]
+
+Flags:
+  -f, --force                Replace existing artifacts
+  -h, --help                 help for build
+      --output-path string   Artifact output directory (default &quot;.&quot;)
+</pre></details>
+<p>读取一个或多个集合源码目录，核对元数据和 README 后打包。省略源码路径时取当前目录。<code>--output-path</code> 选择输出目录，默认也是当前目录。</p>
+<pre><code class="language-sh">deploy collection build ./workspace/lab/tools --output-path ./packages
+</code></pre>
+<p>示例生成 <code>packages/lab-tools-1.0.0.tar.gz</code>，含 <code>MANIFEST.json</code> 和 <code>FILES.json</code>。已有同名包时，<code>-f/--force</code> 会替换它。打包前请检查目录内有无私钥或其他不应分发的文件。</p>
+<h3 id="p4-deploy-collection-download"><code>deploy collection download</code></h3><details><summary>查看命令参数 · --help</summary><pre>Download collections and resolve their dependencies
+
+Usage:
+  deploy collection download [collection-name|artifact|directory|URL...] [flags]
+
+Flags:
+      --api-key string                          Galaxy token (prefer ANSIBLE_GALAXY_TOKEN)
+      --disable-gpg-verify                      Disable configured GPG signature verification
+  -p, --download-path string                    Offline artifact output directory (default &quot;collections&quot;)
+  -f, --force                                   Replace installed collections
+      --force-with-deps                         Reinstall requested collections and their dependencies
+  -h, --help                                    help for download
+      --keyring string                          GPG public keyring for collection signatures
+      --no-deps                                 Do not resolve dependencies
+      --offline                                 Resolve only local inputs and installed collections
+      --pre                                     Include prerelease versions
+      --required-valid-signature-count string   Required valid signatures: positive count or all (default 1)
+  -r, --requirements-file string                Ansible collections requirements.yml
+  -s, --server string                           Configured Galaxy server name or API URL
+      --signature stringArray                   Additional detached signature file or URL (repeatable)
+      --upgrade                                 Select the newest compatible versions
+</pre></details>
+<p>收集集合包及依赖，生成供另一台机器安装的 <code>requirements.yml</code>。可传入集合名、目录、包路径或 URL，也可以用 <code>-r/--requirements-file</code> 读取需求清单。<code>-p/--download-path</code> 指定输出目录，默认是 <code>./collections</code>。</p>
+<pre><code class="language-sh">deploy collection download ./packages/lab-tools-1.0.0.tar.gz --offline -p ./transfer
+</code></pre>
+<p>这里使用本地包，<code>--offline</code> 只允许本地来源和可用的已安装集合。请选用新的输出目录，同名包或清单会导致写入失败。跨机器时要复制整个 <code>transfer/</code>，清单中的包路径相对于清单所在目录解析。</p>
+<h3 id="p4-deploy-collection-install"><code>deploy collection install</code></h3><details><summary>查看命令参数 · --help</summary><pre>Install collections and resolve their dependencies
+
+Usage:
+  deploy collection install [collection-name|artifact|directory|URL...] [flags]
+
+Flags:
+      --api-key string                          Galaxy token (prefer ANSIBLE_GALAXY_TOKEN)
+  -p, --collections-path string                 Installation path (first configured path, otherwise ~/.ansible/collections)
+      --disable-gpg-verify                      Disable configured GPG signature verification
+  -f, --force                                   Replace installed collections
+      --force-with-deps                         Reinstall requested collections and their dependencies
+  -h, --help                                    help for install
+      --keyring string                          GPG public keyring for collection signatures
+      --no-deps                                 Do not resolve dependencies
+      --offline                                 Resolve only local inputs and installed collections
+      --pre                                     Include prerelease versions
+      --required-valid-signature-count string   Required valid signatures: positive count or all (default 1)
+  -r, --requirements-file string                Ansible collections requirements.yml
+  -s, --server string                           Configured Galaxy server name or API URL
+      --signature stringArray                   Additional detached signature file or URL (repeatable)
+      --upgrade                                 Select the newest compatible versions
+</pre></details>
+<p>将外部集合和依赖装入指定根目录。<code>-p/--collections-path</code> 省略时使用首个已配置的集合路径，未配置时使用 <code>~/.ansible/collections</code>。离线安装用上一步生成的清单。</p>
+<pre><code class="language-sh">deploy collection install --offline -r ./transfer/requirements.yml -p ./installed
+</code></pre>
+<p>示例安装到 <code>installed/ansible_collections/lab/tools/</code>，输出名称、版本与路径。<code>--upgrade</code> 选择最新兼容版本，<code>--force</code> 重装指定集合，<code>--force-with-deps</code> 连同依赖一起重装。<code>--no-deps</code> 会跳过依赖解析，需要自行准备依赖。</p>
+<p>若要让独立剧本使用这个自定义目录，在同一终端设置 <code>export DEPLOY_COLLECTIONS_PATH="$PWD/installed"</code>。项目动作按项目声明和制品锁准备依赖，不会自动继承这里的安装结果。</p>
+<h3 id="p4-deploy-collection-list"><code>deploy collection list</code></h3><details><summary>查看命令参数 · --help</summary><pre>List installed and source collections in search order
+
+Usage:
+  deploy collection list [namespace.name] [flags]
+
+Flags:
+  -p, --collections-path stringArray   Collection search directory (repeatable)
+      --format string                  Output format: human, json, yaml (default &quot;human&quot;)
+  -h, --help                           help for list
+</pre></details>
+<p>按搜索路径查看本地集合及其版本。可指定一个精确的集合名，省略时列出全部。<code>-p</code> 可以重复指定多个搜索根目录。默认 <code>human</code> 格式展示名称、版本和路径，脚本可选 <code>json</code> 或 <code>yaml</code>。</p>
+<pre><code class="language-sh">deploy collection list lab.tools -p ./installed --format yaml
+</code></pre>
+<p>同名集合可能出现在多个目录中。排查版本不符时，先检查路径顺序，再做校验。</p>
+<h3 id="p4-deploy-collection-verify"><code>deploy collection verify</code></h3><details><summary>查看命令参数 · --help</summary><pre>Verify installed manifests and every payload checksum
+
+Usage:
+  deploy collection verify [namespace.name...] [flags]
+
+Flags:
+      --api-key string                          Galaxy API token
+  -p, --collections-path stringArray            Collection search directory (repeatable)
+      --disable-gpg-verify                      Disable configured GPG signature verification
+  -h, --help                                    help for verify
+      --keyring string                          GPG public keyring for collection signatures
+      --offline                                 Verify local manifests without contacting Galaxy
+      --required-valid-signature-count string   Required valid signatures: positive count or all (default 1)
+  -r, --requirements-file string                Verify named collections from requirements.yml
+  -s, --server string                           Configured Galaxy server name or API URL
+      --signature stringArray                   Additional detached signature file or URL (repeatable)
+</pre></details>
+<p>按名称校验已安装集合的版本、清单和文件校验值。每个名称只校验搜索顺序中的首个匹配项。省略名称时处理所有找到的集合。默认还会与 Galaxy 上的同版本包比对，<code>--offline</code> 只用本地材料。</p>
+<pre><code class="language-sh">deploy collection verify lab.tools:1.0.0 --offline -p ./installed
+</code></pre>
+<p>成功时显示 <code>lab.tools:1.0.0 verified</code>。这里的 <code>-r</code> 要求清单按集合名列出，下载目录里的 <code>type: file</code> 清单用于安装。本地校验值只能检查文件与清单是否一致。核实发布者还需受信公钥和签名，见下文验签示例。</p>
+<h3 id="p4-deploy-collection-publish"><code>deploy collection publish</code></h3><details><summary>查看命令参数 · --help</summary><pre>Publish an artifact to a Galaxy v2/v3 server
+
+Usage:
+  deploy collection publish artifact.tar.gz [flags]
+
+Flags:
+      --api-key string            Galaxy token (prefer ANSIBLE_GALAXY_TOKEN)
+  -h, --help                      help for publish
+      --import-timeout duration   Maximum time to wait for import (default 10m0s)
+      --no-wait                   Return after the upload is accepted
+  -s, --server string             Configured Galaxy server name or API URL
+</pre></details>
+<p>把一个已经审核的集合压缩包上传至 Galaxy v2/v3 服务器。请把 <code>corp</code> 换为已配置的 Galaxy 服务器名，把路径换成待发布的实际文件。先确认授权、内容及版本，避免发布上面练习用的空集合。</p>
+<pre><code class="language-sh">deploy collection publish ./releases/lab-tools-1.1.0.tar.gz --server corp --import-timeout 10m
+</code></pre>
+<p>默认等待导入，超时为 10 分钟。服务端返回任务标识时会打印该标识。若等待超时，请先查导入任务状态，避免重复上传。</p>
+<h2 id="p4-galaxy-兼容命令与联网取包">Galaxy 兼容命令与联网取包</h2>
+<h3 id="p4-deploy-galaxy"><code>deploy galaxy</code></h3><details><summary>查看命令参数 · --help</summary><pre>按 Ansible Galaxy 约定管理集合
+
+Usage:
+  deploy galaxy [command]
+
+Available Commands:
+  collection  创建、构建、安装、验证和发布集合
+
+Flags:
+  -h, --help   help for galaxy
+
+Use &quot;deploy galaxy [command] --help&quot; for more information about a command.
+</pre></details>
+<p>打开按 Galaxy 约定组织的命令组。1.0.2 只有 <code>collection</code> 这一个公开子命令。查看帮助无需配置服务器。</p>
+<pre><code class="language-sh">deploy galaxy --help
+</code></pre>
+<h3 id="p4-deploy-galaxy-collection"><code>deploy galaxy collection</code></h3><details><summary>查看命令参数 · --help</summary><pre>创建、构建、安装、验证和发布集合
+
+Usage:
+  deploy galaxy collection [command]
+
+Available Commands:
+  build       Build namespace-name-version.tar.gz artifacts
+  download    Download collections and resolve their dependencies
+  init        Create the standard collection source structure
+  install     Install collections and resolve their dependencies
+  list        List installed and source collections in search order
+  publish     Publish an artifact to a Galaxy v2/v3 server
+  verify      Verify installed manifests and every payload checksum
+
+Flags:
+  -h, --help   help for collection
+
+Use &quot;deploy galaxy collection [command] --help&quot; for more information about a command.
+</pre></details>
+<p>提供与 <code>deploy collection</code> 相同的七项操作，两种写法可以混用。以下示例分别展示常见用法，无需把同一操作执行两遍。</p>
+<pre><code class="language-sh">deploy galaxy collection --help
+</code></pre>
+<p>联网示例假设 Galaxy 已发布 <code>lab.tools:1.1.0</code>。将 <code>corp</code> 换成 <code>ansible.cfg</code> 中配置的 Galaxy 服务器名，或在 <code>-s/--server</code> 后直接提供实际的 Galaxy API URL。通过 <code>deploy repo add</code> 登记的项目仓库名仅用于项目仓库。私有服务可通过受保护的环境变量 <code>ANSIBLE_GALAXY_SERVER_CORP_TOKEN</code> 提供令牌，避免把令牌写进命令行。</p>
+<h3 id="p4-deploy-galaxy-collection-init"><code>deploy galaxy collection init</code></h3><details><summary>查看命令参数 · --help</summary><pre>Create the standard collection source structure
+
+Usage:
+  deploy galaxy collection init namespace.name [flags]
+
+Flags:
+  -f, --force              Replace generated skeleton files
+  -h, --help               help for init
+      --init-path string   Parent directory for namespace/name (default &quot;.&quot;)
+</pre></details>
+<p>为新集合生成目录结构。默认父目录为当前目录，示例会生成 <code>./lab/tools/</code>。请在空目录中运行。已存在的目标需要先核实内容，<code>--force</code> 可覆盖初始化文件。</p>
+<pre><code class="language-sh">deploy galaxy collection init lab.tools
+</code></pre>
+<h3 id="p4-deploy-galaxy-collection-build"><code>deploy galaxy collection build</code></h3><details><summary>查看命令参数 · --help</summary><pre>Build namespace-name-version.tar.gz artifacts
+
+Usage:
+  deploy galaxy collection build [collection-directory...] [flags]
+
+Flags:
+  -f, --force                Replace existing artifacts
+  -h, --help                 help for build
+      --output-path string   Artifact output directory (default &quot;.&quot;)
+</pre></details>
+<p>在已填写 <code>galaxy.yml</code> 并备好 README 的集合源码目录内运行。省略位置参数会打包当前目录，以下命令把按集合名和版本命名的压缩包写入上一级的 <code>packages/</code>。</p>
+<pre><code class="language-sh">deploy galaxy collection build --output-path ../packages
+</code></pre>
+<h3 id="p4-deploy-galaxy-collection-download"><code>deploy galaxy collection download</code></h3><details><summary>查看命令参数 · --help</summary><pre>Download collections and resolve their dependencies
+
+Usage:
+  deploy galaxy collection download [collection-name|artifact|directory|URL...] [flags]
+
+Flags:
+      --api-key string                          Galaxy token (prefer ANSIBLE_GALAXY_TOKEN)
+      --disable-gpg-verify                      Disable configured GPG signature verification
+  -p, --download-path string                    Offline artifact output directory (default &quot;collections&quot;)
+  -f, --force                                   Replace installed collections
+      --force-with-deps                         Reinstall requested collections and their dependencies
+  -h, --help                                    help for download
+      --keyring string                          GPG public keyring for collection signatures
+      --no-deps                                 Do not resolve dependencies
+      --offline                                 Resolve only local inputs and installed collections
+      --pre                                     Include prerelease versions
+      --required-valid-signature-count string   Required valid signatures: positive count or all (default 1)
+  -r, --requirements-file string                Ansible collections requirements.yml
+  -s, --server string                           Configured Galaxy server name or API URL
+      --signature stringArray                   Additional detached signature file or URL (repeatable)
+      --upgrade                                 Select the newest compatible versions
+</pre></details>
+<p>在联网机从指定服务器下载集合和依赖。示例固定集合版本，将包和离线安装清单写到新的 <code>offline-collections/</code>。如使用版本范围，请给范围加引号。<code>--pre</code> 允许解析预发布版本。</p>
+<pre><code class="language-sh">deploy galaxy collection download lab.tools:1.1.0 -s corp -p ./offline-collections
+</code></pre>
+<h3 id="p4-deploy-galaxy-collection-install"><code>deploy galaxy collection install</code></h3><details><summary>查看命令参数 · --help</summary><pre>Install collections and resolve their dependencies
+
+Usage:
+  deploy galaxy collection install [collection-name|artifact|directory|URL...] [flags]
+
+Flags:
+      --api-key string                          Galaxy token (prefer ANSIBLE_GALAXY_TOKEN)
+  -p, --collections-path string                 Installation path (first configured path, otherwise ~/.ansible/collections)
+      --disable-gpg-verify                      Disable configured GPG signature verification
+  -f, --force                                   Replace installed collections
+      --force-with-deps                         Reinstall requested collections and their dependencies
+  -h, --help                                    help for install
+      --keyring string                          GPG public keyring for collection signatures
+      --no-deps                                 Do not resolve dependencies
+      --offline                                 Resolve only local inputs and installed collections
+      --pre                                     Include prerelease versions
+      --required-valid-signature-count string   Required valid signatures: positive count or all (default 1)
+  -r, --requirements-file string                Ansible collections requirements.yml
+  -s, --server string                           Configured Galaxy server name or API URL
+      --signature stringArray                   Additional detached signature file or URL (repeatable)
+      --upgrade                                 Select the newest compatible versions
+</pre></details>
+<p>把下载目录完整复制到离线机后，在它的上一级目录运行。使用 <code>-r</code> 读取下载时生成的清单，<code>--offline</code> 阻止在线解析。缺少依赖时需补齐包，安装成功后可在 <code>./collections/ansible_collections/</code> 下查看集合。</p>
+<pre><code class="language-sh">deploy galaxy collection install -r ./offline-collections/requirements.yml --offline -p ./collections
+</code></pre>
+<h3 id="p4-deploy-galaxy-collection-list"><code>deploy galaxy collection list</code></h3><details><summary>查看命令参数 · --help</summary><pre>List installed and source collections in search order
+
+Usage:
+  deploy galaxy collection list [namespace.name] [flags]
+
+Flags:
+  -p, --collections-path stringArray   Collection search directory (repeatable)
+      --format string                  Output format: human, json, yaml (default &quot;human&quot;)
+  -h, --help                           help for list
+</pre></details>
+<p>检查指定根目录中可见的集合。使用 <code>--format json</code> 可按所在目录查看集合名和版本，便于与预期版本对照。该命令不查询远端服务器。</p>
+<pre><code class="language-sh">deploy galaxy collection list -p ./collections --format json
+</code></pre>
+<h3 id="p4-deploy-galaxy-collection-verify"><code>deploy galaxy collection verify</code></h3><details><summary>查看命令参数 · --help</summary><pre>Verify installed manifests and every payload checksum
+
+Usage:
+  deploy galaxy collection verify [namespace.name...] [flags]
+
+Flags:
+      --api-key string                          Galaxy API token
+  -p, --collections-path stringArray            Collection search directory (repeatable)
+      --disable-gpg-verify                      Disable configured GPG signature verification
+  -h, --help                                    help for verify
+      --keyring string                          GPG public keyring for collection signatures
+      --offline                                 Verify local manifests without contacting Galaxy
+      --required-valid-signature-count string   Required valid signatures: positive count or all (default 1)
+  -r, --requirements-file string                Verify named collections from requirements.yml
+  -s, --server string                           Configured Galaxy server name or API URL
+      --signature stringArray                   Additional detached signature file or URL (repeatable)
+</pre></details>
+<p>在离线机校验集合并要求至少一份有效签名。先安装 GPG，取得可信的公钥环和该版本 <code>MANIFEST.json</code> 的分离签名，替换示例中的文件路径。确保配置没有禁用 GPG 验签。</p>
+<pre><code class="language-sh">deploy galaxy collection verify lab.tools:1.1.0 --offline -p ./collections \
+  --keyring ./trusted.gpg --signature ./MANIFEST.json.asc \
+  --required-valid-signature-count +1
+</code></pre>
+<p><code>--signature</code> 可重复。启用验签后，<code>+1</code> 还会拒绝完全缺少签名的包。相同的签名选项也可以用于下载和安装。</p>
+<h3 id="p4-deploy-galaxy-collection-publish"><code>deploy galaxy collection publish</code></h3><details><summary>查看命令参数 · --help</summary><pre>Publish an artifact to a Galaxy v2/v3 server
+
+Usage:
+  deploy galaxy collection publish artifact.tar.gz [flags]
+
+Flags:
+      --api-key string            Galaxy token (prefer ANSIBLE_GALAXY_TOKEN)
+  -h, --help                      help for publish
+      --import-timeout duration   Maximum time to wait for import (default 10m0s)
+      --no-wait                   Return after the upload is accepted
+  -s, --server string             Configured Galaxy server name or API URL
+</pre></details>
+<p>将已审核的单个包上传到有发布权限的服务器。替换包路径和服务器名后再执行。如果已用短命令发布同一版本，请跳过这一步。</p>
+<pre><code class="language-sh">deploy galaxy collection publish ./releases/lab-tools-1.1.0.tar.gz -s corp --no-wait
+</code></pre>
+<p><code>--no-wait</code> 在服务器接受上传后返回。此时导入仍可能失败，使用该版本前要在服务器上确认导入状态。</p>
+<h2 id="p4-kubernetes-操作回执和受限结果">Kubernetes 操作回执和受限结果</h2>
+<h3 id="p4-deploy-kube"><code>deploy kube</code></h3><details><summary>查看命令参数 · --help</summary><pre>查看 Kubernetes 操作和导出受限结果
+
+Usage:
+  deploy kube [command]
+
+Available Commands:
+  operation   查看 Kubernetes 操作回执或驱逐计划
+  result      将受限结果导出到新文件
+
+Flags:
+  -h, --help   help for kube
+
+Use &quot;deploy kube [command] --help&quot; for more information about a command.
+</pre></details>
+<p>查询原有 Kubernetes 模块执行记录。先从模块返回值中找出相应的 UUID。下面的 <code>OPERATION_ID</code> 和 <code>RESULT_ID</code> 是占位符，不能用项目实例 ID 或制品摘要代替。</p>
+<pre><code class="language-sh">deploy kube --help
+</code></pre>
+<p>按原执行方式选择一行参数。两条子命令都不会重新请求 Kubernetes API。</p>
+<table>
+<thead>
+<tr>
+<th>原执行方式</th>
+<th>查询时追加的参数</th>
+<th>从哪里读取</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>控制机直连</td>
+<td>省略定位参数</td>
+<td>原执行账户的本地记录</td>
+</tr>
+<tr>
+<td>通过 SSH 管理机转发 API</td>
+<td><code>-i ops.ini --limit ops02</code></td>
+<td>原控制机上按 SSH 目标隔离的记录，查询时不连接管理机</td>
+</tr>
+<tr>
+<td>整份剧本用 <code>--via</code> 委派</td>
+<td><code>--via ops@ops-host</code></td>
+<td>通过 SSH 读取远端 CLI 的记录</td>
+</tr>
+</tbody>
+</table>
+<p>将示例清单、主机和账户换成原执行值。<code>-i</code> 与 <code>--limit</code> 须同时指定且只选一台 SSH 目标，两者不能和 <code>--via</code> 混用。若执行时设置了 <code>DEPLOY_KUBE_STATE_DIR</code>，查询时也要使用相同的状态目录。</p>
+<h3 id="p4-deploy-kube-operation"><code>deploy kube operation</code></h3><details><summary>查看命令参数 · --help</summary><pre>按 platform_operation_id 或 plan_id 查看脱敏回执和最近检查点，不连接集群。
+使用 -i 清单 --limit 主机 查找控制机上对应 SSH 目标的记录，不连接该主机。
+通过 --via 委托整份剧本时，用 --via 主机 读取远端记录。
+
+Usage:
+  deploy kube operation &lt;operation-id&gt; [flags]
+
+Flags:
+  -h, --help               help for operation
+  -i, --inventory string   包含原 SSH 目标和账户的清单
+  -l, --limit strings      指定控制机所记录的一台 SSH 目标
+      --via string         从执行剧本的远端 CLI 主机读取回执
+</pre></details>
+<p>用模块返回的 <code>platform_operation_id</code> 或 <code>plan_id</code> 查看脱敏 JSON 回执、状态和最近检查点。以下两行分别适用于直连和 SSH 转发，按原执行路径选一条。</p>
+<pre><code class="language-sh">deploy kube operation OPERATION_ID
+deploy kube operation OPERATION_ID -i ops.ini --limit ops02
+</code></pre>
+<p>若显示 <code>unknown</code> 或只有检查点，先核对原进程和资源现状，再决定是否重试。读取回执不会重放变更。</p>
+<h3 id="p4-deploy-kube-result"><code>deploy kube result</code></h3><details><summary>查看命令参数 · --help</summary><pre>在 15 分钟内按 logs_ref、stdout_ref、stderr_ref 或 artifact_id 导出结果。
+使用 -i 清单 --limit 主机 查找控制机上对应 SSH 目标的记录，不连接该主机。
+通过 --via 委托整份剧本时，用 --via 主机 读取远端记录。结果保存为新的明文文件，不在终端显示。
+
+Usage:
+  deploy kube result &lt;result-id&gt; [flags]
+
+Flags:
+  -h, --help               help for result
+  -i, --inventory string   包含原 SSH 目标和账户的清单
+  -l, --limit strings      指定控制机所记录的一台 SSH 目标
+  -o, --output string      保存结果的新文件
+      --via string         从执行剧本的远端 CLI 主机导出结果
+</pre></details>
+<p>用 <code>logs_ref</code>、<code>stdout_ref</code>、<code>stderr_ref</code> 或 <code>artifact_id</code> 导出受限结果。结果加密暂存 15 分钟。请在有效期内按原执行路径选一条，并用必填的 <code>-o/--output</code> 指定发起机上的新文件。</p>
+<pre><code class="language-sh">deploy kube result RESULT_ID -o ./orders.log
+deploy kube result RESULT_ID --via ops@ops-host -o ./orders-via.log
+</code></pre>
+<p>不接受已有文件或 <code>-</code>。终端不会显示正文，导出的文件包含明文，请选用访问受限的目录并及时清理。</p>
+<h2 id="p4-直接运行独立剧本">直接运行独立剧本</h2>
+<h3 id="p4-deploy-playbook"><code>deploy playbook</code></h3><details><summary>查看命令参数 · --help</summary><pre>直接运行独立剧本
+
+Usage:
+  deploy playbook [command]
+
+Available Commands:
+  run         在本机运行原生剧本或委托远端 CLI 执行
+
+Flags:
+  -h, --help   help for playbook
+
+Use &quot;deploy playbook [command] --help&quot; for more information about a command.
+</pre></details>
+<p>用于已经具备剧本 YAML 的场景。帮助列出执行入口 <code>run</code>。运行独立剧本时，清单、变量、模板和插件由运行方准备。</p>
+<pre><code class="language-sh">deploy playbook --help
+</code></pre>
+<h3 id="p4-deploy-playbook-run"><code>deploy playbook run</code></h3><details><summary>查看命令参数 · --help</summary><pre>指定剧本名称或用 -f 提供 YAML。--plan 只预览，--check 可能连接主机。
+使用 -i 指定清单，-v 指定变量文件。--via 将整份剧本交给装有 Deploy 的远端主机。
+
+Kubernetes 的 execution: target 通过一台 SSH 主机转发 API 连接。
+控制机在本地运行 SDK，使用自己的 kubeconfig、凭据和文件，保留 Chart 和操作回执。
+请校验 known_hosts 中的主机密钥，并确认 SSH 服务允许 direct-tcpip 本地转发，
+AllowTcpForwarding 设置为 local 或 yes，PermitOpen 仅允许所需 API 地址和端口。
+仅用于转发的主机无需 Deploy、kubectl 或集群凭据，也不会接收程序、模块或远程命令。
+
+Usage:
+  deploy playbook run [playbook-name] [flags]
+
+Examples:
+deploy playbook run redis-playbook -i inventory/redis.ini -v configs/redis.yaml
+  deploy playbook run -f playbook/redis-playbook.yaml -y
+  deploy playbook run -f playbook/redis-playbook.yaml -i inventory/override.yaml -p
+  deploy playbook run -f orders.yaml --context staging
+  deploy playbook run -f orders.yaml --via ops@kube-admin
+  deploy playbook run -f orders.yaml -i hosts.ini --list-hosts --list-tasks --list-tags
+  deploy playbook run -f orders.yaml -i hosts.ini --limit master01 --check --diff
+  deploy playbook run -i inventory/kubernetes-runner.ini -f playbook/kubernetes-runner.yaml --limit ops02 --tags deployment --plan
+  deploy playbook run --list
+
+Flags:
+  -a, --async               提交后台任务，本地 CLI 不支持
+  -C, --check               执行模块检查，不应用变更，可能连接主机
+      --check-network       在预览或执行前探测声明的网络路径
+      --context string      控制机的 Kubernetes 默认上下文，--via 时使用远端上下文
+  -D, --diff                显示脱敏后的变更，配合 --check 可预览
+  -f, --file string         剧本 YAML 路径
+      --forks int           最大并发主机数 (default 5)
+  -h, --help                help for run
+  -i, --inventory string    基础清单文件或目录，剧本根级清单会覆盖同名值
+      --kubeconfig string   控制机上的 kubeconfig 路径，--via 时使用远端路径
+  -l, --limit strings       限制目标主机或组 (default [])
+  -L, --list                列出可用剧本
+      --list-hosts          列出所选主机，不连接主机
+      --list-tags           列出可用标签，不连接主机
+      --list-tasks          列出所选任务及生效标签，不连接主机
+      --log-file string     追加事件到 JSONL 日志
+  -p, --plan                预览执行计划，不执行任务
+  -s, --set string          临时变量，格式为 key=value,key2=value2
+  -S, --skip-tags strings   跳过匹配标签的任务 (default [])
+  -t, --tags strings        仅执行匹配标签的任务 (default [])
+  -v, --vars string         变量 YAML 路径
+      --via string          在 [user@]SSH-host 上使用已安装的 Deploy 和凭据运行 -f，--plan 仍在本地预览
+  -y, --yes                 确认本次部署，包括关键任务和受限 Kubernetes 任务
+</pre></details>
+<p>单用 <code>--list</code> 可列出当前工作目录下 <code>playbook/</code> 中可用的剧本。选定后，使用一个剧本名或 <code>-f/--file</code> 指定 YAML 路径，两种来源只能选一个。</p>
+<pre><code class="language-sh">deploy playbook run --list
+</code></pre>
+<p>要在本机试用，可将以下内容保存为 <code>local.yaml</code>。它只设置本次运行的变量，无需主机清单或 SSH 连接。</p>
+<pre><code class="language-yaml">name: local-demo
+plays:
+  - name: 本机示例
+    hosts: localhost
+    connection: local
+    gather_facts: false
+    tasks:
+      - name: 设置本次运行的变量
+        module: system.core.set_fact
+        args:
+          demo_message: hello
+        tags: [demo]
+</code></pre>
+<p>依次核对主机、任务与标签，预览计划，再执行模块检查。最后一行会正式运行，按提示确认。</p>
+<pre><code class="language-sh">deploy playbook run -f local.yaml --list-hosts --list-tasks --list-tags
+deploy playbook run -f local.yaml --tags demo --plan
+deploy playbook run -f local.yaml --check --diff
+deploy playbook run -f local.yaml
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>选择</th>
+<th>实际行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-i hosts.ini --limit web01</code></td>
+<td>从基础清单中缩小目标范围。剧本根级清单会覆盖外部清单的同名值。</td>
+</tr>
+<tr>
+<td><code>-v vars.yaml -s app_env=staging,replicas=2</code></td>
+<td>读取变量文件并提供临时变量。<code>-v</code> 指定文件，命令行变量请避开敏感值。</td>
+</tr>
+<tr>
+<td><code>--tags app --skip-tags restart</code></td>
+<td>筛选任务并跳过指定标签，先用 <code>--list-tasks</code> 核实结果。</td>
+</tr>
+<tr>
+<td><code>--plan</code> 与三项 <code>--list-*</code></td>
+<td>单用计划或组合使用三项列表可离线查看，计划与列表互斥。两种模式均不能加 <code>--check</code>、<code>--diff</code> 或 <code>--log-file</code>。</td>
+</tr>
+<tr>
+<td><code>--check --diff</code></td>
+<td>执行模块检查并显示脱敏差异，可能连接主机或 API。单独使用 <code>--diff</code> 仍可能提交变更。</td>
+</tr>
+<tr>
+<td><code>--check-network</code></td>
+<td>主动探测已声明的网络路径，通过后继续执行。本地只想探测并查看计划时加 <code>--plan</code>。</td>
+</tr>
+<tr>
+<td><code>--forks 3 --log-file events.jsonl</code></td>
+<td>限制并发主机数，默认 5，须为正整数。事件会追加到 JSONL 文件。</td>
+</tr>
+<tr>
+<td><code>-y/--yes</code></td>
+<td>直接确认本次执行，包括关键任务和受限 Kubernetes 任务。本地 CLI 不支持 <code>--async</code>。</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Kubernetes 身份与整本委派</strong></p>
+<p>Kubernetes 任务可用 <code>--kubeconfig</code> 和 <code>--context</code> 指定控制机的默认集群身份。Play 设为 <code>execution: target</code> 并选中 SSH 管理机时，控制机仍运行 SDK 和读取凭据，管理机只转发 API 连接。请核对 <code>known_hosts</code>，并确保 SSH 服务允许向目标 API 地址和端口转发。</p>
+<p>若要让另一台机器运行整份剧本，用 <code>--via</code> 配合显式 <code>-f</code>。下面假设已准备好 <code>inspect.yaml</code> 和 SSH 别名 <code>ops-host</code>，仅在发起机预览。此时剧本中的 <code>localhost</code> 指远端控制机。</p>
+<pre><code class="language-sh">deploy playbook run -f inspect.yaml --via ops@ops-host --plan
+</code></pre>
+<p>实际执行前，远端账户须能通过 <code>PATH</code> 找到同版本的 <code>deploy</code>。SSH 会发送剧本、指定的清单文件、变量文件和内联变量。每个输入文件须为不超过 8 MiB 的普通文件，清单只接受单个 <code>.ini</code>、<code>.cfg</code>、<code>.yaml</code> 或 <code>.yml</code> 文件。角色、模板、插件和 Chart 需提前在远端准备。kubeconfig 和日志路径也由远端解析。</p>
+<p><code>--via</code> 的本地预览不验证远端环境，也不能再加 <code>--check-network</code>。需要在远端探测网络并仅执行模块检查时，使用 <code>--via</code>、<code>--check-network</code> 和 <code>--check</code>，去掉 <code>--plan</code>。</p></article>
+<article id="p5"><h1 id="p5-deploy-控制节点agent-与远程任务">Deploy 控制节点、Agent 与远程任务</h1>
+<p><a href="#p1">命令总览</a> · <a href="#p0">Kubernetes 离线部署</a></p>
+<p>适用于 Deploy 1.0.2。示例用 <code>deploy</code> 表示可执行文件。在下载目录直接运行时，把命令开头的 <code>deploy</code> 换成 <code>./deploy_amd64_1.0.2</code>。域名、节点名、路径和 <code>"$变量名"</code> 都要替换为现场的值。下文按使用场景分组，停服、移除和人工确认等操作按需选用。</p>
+<p>如果只想获取本仓库的 Kubernetes 离线包，请看<a href="#p7-下载国内版制品">下载国内版制品</a>。执行项目的 <code>precheck</code> 动作请看<a href="#p7-安装前检查">安装前检查</a>。这两项都可以直接使用 CLI，无需先搭建 Deploy 控制服务。</p>
+<h2 id="p5-先确定在哪台机器运行">先确定在哪台机器运行</h2>
+<h3 id="p5-deploy-cluster"><code>deploy cluster</code></h3><details><summary>查看命令参数 · --help</summary><pre>通过控制节点统一管理 Agent 和部署任务
+
+Usage:
+  deploy cluster [command]
+
+Examples:
+  deploy cluster controller init
+  deploy cluster controller serve
+  deploy cluster agents add be-1
+  deploy cluster playbook -f playbook.yaml -i inventory.ini -w
+  deploy cluster jobs list
+
+  # 另一台管理机首次连接
+  deploy cluster login
+
+Available Commands:
+  agent       使用保存的配置注册并启动 Agent
+  agents      查看节点、设置标签、撤销访问或移除节点
+  components  Manage plugin-defined component lifecycle and recovery
+  config      查看控制节点本地配置及文件位置
+  context     查看或切换已保存的控制端环境
+  controller  初始化、配置和启动控制服务
+  jobs        查看部署任务、日志、诊断和执行结果
+  login       连接控制端并保存环境，后续命令无需重复连接参数
+  playbook    使用现有剧本部署，自动复用当前控制端连接
+
+Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+  -h, --help             help for cluster
+
+Use &quot;deploy cluster [command] --help&quot; for more information about a command.
+</pre></details>
+<p>用控制节点集中管理已注册主机、服务端包库、剧本任务和历史记录。第一次使用时，按下表准备各台机器。控制节点也可以兼任管理机。</p>
+<pre><code class="language-sh">deploy cluster --help
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>执行位置</th>
+<th>要做的事</th>
+<th>何时继续</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>控制节点</td>
+<td><code>controller init</code> 生成身份，<code>controller serve</code> 启动服务</td>
+<td>管理机和目标机能访问控制端 HTTPS 地址</td>
+</tr>
+<tr>
+<td>管理机</td>
+<td><code>login</code> 保存连接，<code>agents add web01</code> 生成加入命令</td>
+<td>拿到只交给 <code>web01</code> 的加入链接</td>
+</tr>
+<tr>
+<td>目标机</td>
+<td><code>agent join</code> 注册并启动服务</td>
+<td>回到管理机执行 <code>agents list</code>，确认节点在线</td>
+</tr>
+<tr>
+<td>管理机</td>
+<td><code>playbook --plan</code> 核对目标，再提交任务</td>
+<td>记录任务 ID，用 <code>jobs</code> 跟踪进度</td>
+</tr>
+</tbody>
+</table>
+<p><strong>选用连接参数时注意大小写。</strong></p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>使用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-C / --config</code></td>
+<td>指向本机配置文件。初始化、调参和启动服务时应使用同一份配置</td>
+</tr>
+<tr>
+<td><code>-x / --context</code></td>
+<td>查询或提交时临时选择已保存的控制端环境。<code>login</code> 用它指定保存的名称。此处的环境名与 Kubernetes 上下文相互独立</td>
+</tr>
+<tr>
+<td><code>-c / --controller</code>、<code>--ca</code>、<code>--token-file</code></td>
+<td>支持这三个选项的管理命令可直接指定 HTTPS 地址、CA 证书与管理员令牌文件。临时换到其他地址时，CLI 不会自动转用原地址的凭据</td>
+</tr>
+</tbody>
+</table>
+<h2 id="p5-初始化与维护控制节点">初始化与维护控制节点</h2>
+<h3 id="p5-deploy-cluster-controller"><code>deploy cluster controller</code></h3><details><summary>查看命令参数 · --help</summary><pre>初始化、配置和启动控制服务
+
+Usage:
+  deploy cluster controller [command]
+
+Available Commands:
+  configure    保存已有控制端的目录和启动参数，不重新生成证书
+  enroll       Issue a single-agent enrollment token
+  init         首次引导控制端，自动生成证书并保存后续命令配置
+  migrate-data 停服后复制控制端数据并切换配置，保留原目录
+  serve        使用保存的配置启动控制服务
+
+Flags:
+  -h, --help   help for controller
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+
+Use &quot;deploy cluster controller [command] --help&quot; for more information about a command.
+</pre></details>
+<p>在控制节点管理证书、数据目录和服务进程。已初始化的机器先查看 <code>cluster config show</code>，再选择调整配置或直接启动。<code>enroll</code> 是例外，它通过控制端 API 签发凭据，可以在已登录的管理机执行。</p>
+<pre><code class="language-sh">deploy cluster controller --help
+</code></pre>
+<h3 id="p5-deploy-cluster-controller-init"><code>deploy cluster controller init</code></h3><details><summary>查看命令参数 · --help</summary><pre>首次引导控制端，自动生成证书并保存后续命令配置
+
+Usage:
+  deploy cluster controller init [控制机域名或IP] [flags]
+
+Flags:
+      --agent-cert-days int   Agent 证书有效期（天），1..3650，默认一年（365 天） (default 365)
+  -h, --help                  help for init
+      --hosts strings         Controller certificate DNS names/IPs
+      --identity string       证书目录（默认在用户配置目录内）
+  -l, --listen string         保存的监听地址，默认根据控制端地址端口确定 (default &quot;:8443&quot;)
+  -m, --max-jobs int          保存的最大并发任务数 (default 4)
+  -p, --package-dir string    服务端包库目录（默认运行数据目录/pkg）
+  -r, --root string           运行数据目录（默认程序所在目录/data/controller，初始化可修改）
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>仅在首次搭建时运行。填写管理机和 Agent 都能访问的域名或 IP，省略协议和端口时默认使用 HTTPS 和 8443 端口。需要其他证书名称可加 <code>--hosts</code>。按提示确认数据目录和 Agent 证书有效期。</p>
+<pre><code class="language-sh">deploy cluster controller init control.example.com
+</code></pre>
+<p>命令生成 CA、证书和管理员令牌，默认将连接保存为 <code>local</code> 并设为当前环境。<code>--identity</code> 指定身份目录，<code>--root</code> 默认是程序目录下的 <code>data/controller</code>。请保护签发私钥，后续单独执行 <code>serve</code> 启动服务。</p>
+<h3 id="p5-deploy-cluster-controller-serve"><code>deploy cluster controller serve</code></h3><details><summary>查看命令参数 · --help</summary><pre>使用保存的配置启动控制服务
+
+Usage:
+  deploy cluster controller serve [flags]
+
+Flags:
+      --agent-cert-days int           Agent 证书有效期（天），临时覆盖保存的设置，1..3650 (default 365)
+      --component-plugin-dir string   Directory of additional declarative component plugin JSON files
+  -h, --help                          help for serve
+      --identity string               Controller identity directory
+  -l, --listen string                 HTTPS listen address (default &quot;0.0.0.0:8443&quot;)
+  -m, --max-jobs int                  Maximum concurrent jobs (targets are exclusively owned) (default 4)
+  -p, --package-dir string            服务端包库目录，临时覆盖保存的设置
+  -r, --root string                   Private controller state directory
+      --standby                       Wait for exclusive ownership of shared durable state before serving
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>在控制节点前台启动服务，保持进程运行，另开终端执行管理命令。默认读取保存的配置。<code>--listen</code>、<code>--max-jobs</code> 和 <code>--package-dir</code> 等选项只覆盖本次启动。需要额外的声明式插件时，可用 <code>--component-plugin-dir</code> 指向已核实的插件 JSON 目录。</p>
+<pre><code class="language-sh">deploy cluster controller serve
+</code></pre>
+<p><code>--standby</code> 让备用进程等到取得共享数据的独占锁后才对外服务。主备需共用身份和持久化状态，独立目录之间不会自动复制数据。</p>
+<h3 id="p5-deploy-cluster-controller-configure"><code>deploy cluster controller configure</code></h3><details><summary>查看命令参数 · --help</summary><pre>保存已有控制端的目录和启动参数，不重新生成证书
+
+Usage:
+  deploy cluster controller configure [flags]
+
+Flags:
+      --agent-cert-days int   保存 Agent 证书有效期（天），1..3650，默认一年（365 天） (default 365)
+  -c, --controller string     控制端对外 HTTPS 地址
+  -h, --help                  help for configure
+      --identity string       现有证书目录
+  -l, --listen string         保存的监听地址 (default &quot;:8443&quot;)
+  -m, --max-jobs int          保存的最大并发任务数 (default 4)
+  -p, --package-dir string    服务端包库目录，空值恢复为运行数据目录/pkg
+  -r, --root string           现有数据目录
+      --standby               保存为备用控制节点
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>复用已有身份和数据，保存下次启动参数。<code>--controller</code> 是客户端访问地址，必须在现有证书覆盖范围内。<code>--listen</code> 是本机监听地址。改路径只会更新设置，原文件留在原处。改完先查配置，安排重启后再验证。</p>
+<pre><code class="language-sh">deploy cluster controller configure --max-jobs 6 --agent-cert-days 180
+deploy cluster config show
+</code></pre>
+<p>任务并发数默认 4，可设 1 至 64，涉及同一目标时仍需独占。Agent 证书有效期默认 365 天，可设 1 至 3650 天，只影响新签发或续签的证书。<code>--package-dir</code> 指向控制节点包库，传空字符串可恢复到数据目录下的 <code>pkg</code>。</p>
+<h3 id="p5-deploy-cluster-controller-migrate-data"><code>deploy cluster controller migrate-data</code></h3><details><summary>查看命令参数 · --help</summary><pre>停服后复制控制端数据并切换配置，保留原目录
+
+Usage:
+  deploy cluster controller migrate-data [flags]
+
+Flags:
+  -h, --help          help for migrate-data
+  -r, --root string   新数据目录，默认程序所在目录/data/controller；目标必须尚不存在
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>迁移已配置的运行数据。先停止接收新任务，等待在途任务结束，停掉所有使用该目录的主备服务和自动拉起机制，备份配置、身份及数据。<code>--root</code> 指向<strong>尚不存在</strong>的新目录，新旧目录不能相互包含，磁盘要能容纳完整副本。原数据目录内不能有仍在使用的配置、身份或 Agent 目录。</p>
+<pre><code class="language-sh">deploy cluster controller migrate-data --root /srv/deploy/controller
+deploy cluster config show
+</code></pre>
+<p>复制校验成功后切换配置，保留原目录。原目录内的包库随数据迁移，外部包库保留原路径。核对主备配置后再启动服务，并检查历史任务、节点和包库。</p>
+<h3 id="p5-deploy-cluster-controller-enroll"><code>deploy cluster controller enroll</code></h3><details><summary>查看命令参数 · --help</summary><pre>Issue a single-agent enrollment token
+
+Usage:
+  deploy cluster controller enroll [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for enroll
+      --label strings       Controller-assigned key=value labels
+      --out string          New private enrollment token file
+      --token-file string   Controller administrator token file
+      --ttl duration        Enrollment lifetime, up to 24h (default 15m0s)
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>在管理机给一台机器签发文件形式的加入凭据，适用于自行管理 Agent 进程的场景。<code>--out</code> 必须指向新文件。<code>--ttl</code> 默认 15 分钟，可设 1 分钟至 24 小时。可重复使用 <code>--label</code> 设置节点标签。</p>
+<pre><code class="language-sh">deploy cluster controller enroll --label node=web02 --label env=lab --ttl 15m --out web02.join
+</code></pre>
+<p>将 <code>web02.join</code> 和 CA 证书通过受保护的渠道交付给 <code>web02</code>，再执行 <code>agent configure</code> 和 <code>agent</code>。管理员令牌留在管理端。</p>
+<h2 id="p5-连接控制端与核对本机配置">连接控制端与核对本机配置</h2>
+<h3 id="p5-deploy-cluster-login"><code>deploy cluster login</code></h3><details><summary>查看命令参数 · --help</summary><pre>连接控制端并保存环境，后续命令无需重复连接参数
+
+Usage:
+  deploy cluster login [控制端地址] [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for login
+      --identity string     复用包含 ca.pem 和 admin.token 的现有身份目录
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>在另一台管理机上连接已启动的控制节点。<code>CONTROLLER_URL</code> 为完整地址，例如 <code>https://control.example.com:8443</code>。地址可以用位置参数或 <code>-c</code> 指定，二选一。已有包含 <code>ca.pem</code> 和 <code>admin.token</code> 的目录时，可用 <code>--identity</code> 指定目录。</p>
+<pre><code class="language-sh">deploy cluster login &quot;$CONTROLLER_URL&quot; --context lab --ca /secure/ca.pem --token-file /secure/admin.token
+</code></pre>
+<p>CLI 查询节点列表以验证访问权限，成功后保存地址和凭据文件路径，并把 <code>lab</code> 设为当前环境。请保留这些文件。验证失败时，CLI 不会修改已保存的环境。</p>
+<h3 id="p5-deploy-cluster-config"><code>deploy cluster config</code></h3><details><summary>查看命令参数 · --help</summary><pre>查看控制节点本地配置及文件位置
+
+Usage:
+  deploy cluster config [command]
+
+Available Commands:
+  path        显示配置文件路径
+  show        显示配置，不读取 token 内容
+
+Flags:
+  -h, --help   help for config
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+
+Use &quot;deploy cluster config [command] --help&quot; for more information about a command.
+</pre></details>
+<p>在要排查的机器上，使用实际运行 CLI 或服务的账户查看本机设置。配置按用户和文件区分，换账户时路径可能不同。</p>
+<pre><code class="language-sh">deploy cluster config --help
+</code></pre>
+<h3 id="p5-deploy-cluster-config-path"><code>deploy cluster config path</code></h3><details><summary>查看命令参数 · --help</summary><pre>显示配置文件路径
+
+Usage:
+  deploy cluster config path [flags]
+
+Flags:
+  -h, --help   help for path
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>打印本次命令选用的配置路径。显式传入 <code>-C</code> 优先，其次是环境变量 <code>DEPLOY_REMOTE_CONFIG</code>，默认在用户配置目录下的 <code>deploy/remote.yaml</code>。显示路径不代表文件已经创建。</p>
+<pre><code class="language-sh">deploy cluster config path
+</code></pre>
+<h3 id="p5-deploy-cluster-config-show"><code>deploy cluster config show</code></h3><details><summary>查看命令参数 · --help</summary><pre>显示配置，不读取 token 内容
+
+Usage:
+  deploy cluster config show [flags]
+
+Flags:
+  -h, --help   help for show
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>以 YAML 显示本机保存的设置。排查时检查控制端地址、当前环境、证书及数据目录。命令不读取令牌正文，分享输出前也应遮盖内部地址和敏感路径。</p>
+<pre><code class="language-sh">deploy cluster config show
+</code></pre>
+<h3 id="p5-deploy-cluster-context"><code>deploy cluster context</code></h3><details><summary>查看命令参数 · --help</summary><pre>查看或切换已保存的控制端环境
+
+Usage:
+  deploy cluster context [command]
+
+Available Commands:
+  list        列出已保存环境
+  use         切换后续命令默认使用的环境
+
+Flags:
+  -h, --help   help for context
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+
+Use &quot;deploy cluster context [command] --help&quot; for more information about a command.
+</pre></details>
+<p>管理同一份本机配置中保存的多套控制端连接。先用 <code>login --context</code> 保存环境，再选择默认连接。</p>
+<pre><code class="language-sh">deploy cluster context --help
+</code></pre>
+<h3 id="p5-deploy-cluster-context-list"><code>deploy cluster context list</code></h3><details><summary>查看命令参数 · --help</summary><pre>列出已保存环境
+
+Usage:
+  deploy cluster context list [flags]
+
+Flags:
+  -h, --help   help for list
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>列出已保存的名称和地址，星号标出当前环境。该清单来自本机，实际连通性可用 <code>agents list</code> 验证。</p>
+<pre><code class="language-sh">deploy cluster context list
+</code></pre>
+<h3 id="p5-deploy-cluster-context-use"><code>deploy cluster context use</code></h3><details><summary>查看命令参数 · --help</summary><pre>切换后续命令默认使用的环境
+
+Usage:
+  deploy cluster context use NAME [flags]
+
+Flags:
+  -h, --help   help for use
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>传入一个已有名称，切换这份配置后续使用的默认环境。临时查看其他环境时，可以单独给查询命令加 <code>-x</code>，避免改变后续操作的目标。</p>
+<pre><code class="language-sh">deploy cluster context use lab
+</code></pre>
+<h2 id="p5-在管理机签发加入命令维护节点">在管理机签发加入命令、维护节点</h2>
+<h3 id="p5-deploy-cluster-agents"><code>deploy cluster agents</code></h3><details><summary>查看命令参数 · --help</summary><pre>查看节点、设置标签、撤销访问或移除节点
+
+Usage:
+  deploy cluster agents [command]
+
+Available Commands:
+  add         生成一条目标机加入命令，自动注册并安装后台服务
+  list
+  remove      删除节点注册记录并断开连接，保留历史任务（名称或 UUID）
+  restore     恢复节点连接权限（UUID、唯一前缀、主机名或 node 标签）
+  revoke      撤销节点连接权限（UUID、唯一前缀、主机名或 node 标签）
+  update
+
+Flags:
+  -h, --help   help for agents
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+
+Use &quot;deploy cluster agents [command] --help&quot; for more information about a command.
+</pre></details>
+<p>复数 <code>agents</code> 在控制端管理登记记录，单数 <code>agent</code> 在目标机上运行进程。管理现有节点可用完整 UUID、至少 8 个字符的唯一 UUID 前缀、主机名或 <code>node</code> 标签值。示例中的 <code>AGENT_ID</code> 取自节点列表的完整 UUID。</p>
+<pre><code class="language-sh">deploy cluster agents --help
+</code></pre>
+<h3 id="p5-deploy-cluster-agents-add"><code>deploy cluster agents add</code></h3><details><summary>查看命令参数 · --help</summary><pre>生成一条目标机加入命令，自动注册并安装后台服务
+
+Usage:
+  deploy cluster agents add NODE [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for add
+      --label strings       额外节点标签，例如 env=doris；node 自动设置为节点名称
+      --token-file string   Controller administrator token file
+      --ttl duration        加入凭据有效期，1m..24h (default 1h0m0s)
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>为新节点生成一条加入命令。需要可用的管理员连接和控制端 CA 文件。节点名自动成为 <code>node</code> 标签，<code>--label</code> 可重复添加其他标签。凭据默认有效 1 小时，<code>--ttl</code> 范围为 1 分钟至 24 小时。</p>
+<pre><code class="language-sh">deploy cluster agents add web01 --label env=lab --ttl 15m
+</code></pre>
+<p>输出含有单机加入凭据，请只交给对应主机，避免贴入工单或共享日志。等目标机执行 <code>agent join</code> 后再检查上线情况。已注册的同名节点临时离线时，优先检查原进程和身份。</p>
+<h3 id="p5-deploy-cluster-agents-list"><code>deploy cluster agents list</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster agents list [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for list
+      --json                输出完整 JSON（用于脚本）
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>显示节点名称、主机名、地址、短 ID 和在线状态。用 <code>--json</code> 取得完整 UUID 与标签。部署前核对身份、标签和在线状态，表格中的 <code>revoked</code> 表示已撤销访问。</p>
+<pre><code class="language-sh">deploy cluster agents list --json
+</code></pre>
+<h3 id="p5-deploy-cluster-agents-update"><code>deploy cluster agents update</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster agents update [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for update
+      --id string           Agent UUID、唯一前缀、主机名或 node 标签
+      --label strings       Replacement controller-assigned labels
+      --revoked             Revoke or restore this identity
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>通过 <code>--id</code> 指定节点。<strong>传入 <code>--label</code> 会替换整组标签</strong>，应一次列出全部需保留的键值，尤其是用于清单匹配的 <code>node</code>。变更后复查列表和受影响剧本的计划。仅改变访问权限可用 <code>--revoked=true</code> 或 <code>--revoked=false</code>。</p>
+<pre><code class="language-sh">deploy cluster agents update --id &quot;$AGENT_ID&quot; --label node=web01 --label env=lab
+</code></pre>
+<h3 id="p5-deploy-cluster-agents-revoke"><code>deploy cluster agents revoke</code></h3><details><summary>查看命令参数 · --help</summary><pre>撤销节点连接权限（UUID、唯一前缀、主机名或 node 标签）
+
+Usage:
+  deploy cluster agents revoke NODE [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for revoke
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>暂停指定身份连接控制端，保留节点记录。执行前确认对正在运行的任务和组件监督的影响，执行后查列表核实撤销状态。</p>
+<pre><code class="language-sh">deploy cluster agents revoke &quot;$AGENT_ID&quot;
+</code></pre>
+<h3 id="p5-deploy-cluster-agents-restore"><code>deploy cluster agents restore</code></h3><details><summary>查看命令参数 · --help</summary><pre>恢复节点连接权限（UUID、唯一前缀、主机名或 node 标签）
+
+Usage:
+  deploy cluster agents restore NODE [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for restore
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>确认原身份仍可信后，重新允许已撤销的节点连接。目标机上原 Agent 进程需要继续运行，恢复权限后再查列表确认已上线。</p>
+<pre><code class="language-sh">deploy cluster agents restore &quot;$AGENT_ID&quot;
+</code></pre>
+<h3 id="p5-deploy-cluster-agents-remove"><code>deploy cluster agents remove</code></h3><details><summary>查看命令参数 · --help</summary><pre>删除节点注册记录并断开连接，保留历史任务（名称或 UUID）
+
+Usage:
+  deploy cluster agents remove NODE [flags]
+
+Aliases:
+  remove, rm, delete
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for remove
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>永久删除节点注册记录并断开连接。别名为 <code>rm</code> 和 <code>delete</code>。机器退役或替换前，先处理关联任务和受监督组件，移除清单绑定，停止原 Agent，最后复核 UUID。</p>
+<pre><code class="language-sh">deploy cluster agents remove &quot;$AGENT_ID&quot;
+</code></pre>
+<p>历史任务和日志会保留，节点名可以重新注册。原机器上的服务、软件和数据需要另行处置。删除记录后无法用 <code>restore</code> 找回。</p>
+<h2 id="p5-在-linux-目标机接入控制端">在 Linux 目标机接入控制端</h2>
+<p>选择一种接入方式即可。使用 systemd 时可直接运行 <code>agent join</code>。自行管理进程时，先从管理机获取 <code>controller enroll</code> 生成的凭据文件，再运行 <code>agent configure</code> 和 <code>agent</code>。</p>
+<h3 id="p5-deploy-cluster-agent-precheck"><code>deploy cluster agent precheck</code></h3><details><summary>查看命令参数 · --help</summary><pre>Check controller TLS 1.3 and pinned certificate without enrollment
+
+Usage:
+  deploy cluster agent precheck [flags]
+
+Flags:
+      --ca-pin string       SHA-256 of trusted CA DER
+      --controller string   HTTPS controller origin
+  -h, --help                help for precheck
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>在目标机上验证控制端 TLS 1.3、CA 指纹、证书有效期和主机名。两个参数都必填。<code>CA_SHA256</code> 是从可信渠道取得的 CA 证书 DER 数据的 SHA-256 小写十六进制值。检查会访问控制端，不会注册节点或安装服务。</p>
+<pre><code class="language-sh">deploy cluster agent precheck --controller &quot;$CONTROLLER_URL&quot; --ca-pin &quot;$CA_SHA256&quot;
+</code></pre>
+<h3 id="p5-deploy-cluster-agent-join"><code>deploy cluster agent join</code></h3><details><summary>查看命令参数 · --help</summary><pre>执行控制机生成的加入命令，自动注册并安装 systemd 服务
+
+Usage:
+  deploy cluster agent join JOIN_LINK [flags]
+
+Flags:
+  -h, --help               help for join
+      --output string      output format: text or json (default &quot;text&quot;)
+      --request-stdin      read versioned installation request from stdin
+  -r, --root string        首次加入的数据目录（默认程序所在目录/data/agent）
+  -t, --timeout duration   注册、安装并确认在线的最长等待时间 (default 1m30s)
+      --user-mode          install a user-owned background agent without sudo or systemd
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>将同版本 Deploy 放到目标机。在使用 systemd 的 Linux 上以 root 运行，<code>JOIN_LINK</code> 为 <code>agents add</code> 输出里引号内的完整链接。如果输出的程序名为 <code>./deploy</code>，只需按本地文件名调整可执行路径。</p>
+<pre><code class="language-sh">deploy cluster agent join &quot;$JOIN_LINK&quot; --timeout 90s
+</code></pre>
+<p>命令注册节点、安装并启动 <code>deploy-agent</code> 服务、设置开机自启，然后等待上线。默认超时 90 秒。<code>--root</code> 可指定首次加入的数据目录。超时时身份或服务可能已创建，先查 <code>systemctl status deploy-agent</code> 和管理机的节点列表。</p>
+<p><strong>用户级安装</strong>可在 Linux 上用自动化请求启动当前用户的后台进程。<code>--user-mode</code> 仅适用于 <code>--request-stdin --output json</code>。使用以下格式准备私有的 <code>join.json</code>，替换占位值。每次新安装使用新的非零 UUID，安装目录须为该用户可管理且不含符号链接的绝对路径，超时范围为 1 至 600 秒。</p>
+<pre><code class="language-json">{
+  &quot;protocolVersion&quot;: 1,
+  &quot;installRequestId&quot;: &quot;本次安装的 UUID&quot;,
+  &quot;controllerUrl&quot;: &quot;https://control.example.com:8443&quot;,
+  &quot;caPin&quot;: &quot;可信 CA 的 SHA-256&quot;,
+  &quot;enrollmentToken&quot;: &quot;单机加入令牌&quot;,
+  &quot;installDirectory&quot;: &quot;/home/operator/deploy-agent&quot;,
+  &quot;timeoutSeconds&quot;: 90
+}
+</code></pre>
+<pre><code class="language-sh">deploy cluster agent join --request-stdin --output json --user-mode &lt; join.json
+</code></pre>
+<p>请求不超过 64 KiB，不能同时传入加入链接、<code>--config</code>、<code>--context</code>、<code>--root</code> 或 <code>--timeout</code>。检查回执中的 <code>agentId</code> 和 <code>onlineVerified</code>，并在管理机复核。</p>
+<h3 id="p5-deploy-cluster-agent-configure"><code>deploy cluster agent configure</code></h3><details><summary>查看命令参数 · --help</summary><pre>一次配置控制端、CA 和加入凭据，之后直接运行 cluster agent
+
+Usage:
+  deploy cluster agent configure [flags]
+
+Flags:
+      --ca string                可信 CA 证书路径
+  -c, --controller strings       控制端 HTTPS 地址（可重复）
+  -h, --help                     help for configure
+      --identity string          Agent 身份目录，默认自动管理
+      --join-token-file string   首次注册使用的加入凭据文件
+  -r, --root string              Agent 数据目录，默认自动管理
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>在目标机保存控制端地址、CA 和首次加入凭据路径。示例使用前文为 <code>web02</code> 签发的文件。可用 <code>--identity</code> 指定持久身份目录，<code>--root</code> 指定数据及制品缓存目录。多个 <code>-c</code> 地址会按顺序尝试，应共享同一身份和状态。</p>
+<pre><code class="language-sh">deploy cluster agent configure -c &quot;$CONTROLLER_URL&quot; --ca /secure/ca.pem --join-token-file /secure/web02.join
+</code></pre>
+<h3 id="p5-deploy-cluster-agent"><code>deploy cluster agent</code></h3><details><summary>查看命令参数 · --help</summary><pre>使用保存的配置注册并启动 Agent
+
+Usage:
+  deploy cluster agent [flags]
+  deploy cluster agent [command]
+
+Available Commands:
+  configure    一次配置控制端、CA 和加入凭据，之后直接运行 cluster agent
+  join         执行控制机生成的加入命令，自动注册并安装 systemd 服务
+  precheck     Check controller TLS 1.3 and pinned certificate without enrollment
+
+Flags:
+      --allow-module-runner      Allow the registered controller to run supported modules using this agent account&#x27;s credentials
+      --ca string                Trusted controller CA PEM
+  -c, --controller strings       Controller origins sharing the same identity/state; tried in order
+  -h, --help                     help for agent
+      --identity string          Private persistent agent identity directory
+      --join-token-file string   Enrollment token (needed only on first registration)
+  -r, --root string              Private agent state and artifact cache directory
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+
+Use &quot;deploy cluster agent [command] --help&quot; for more information about a command.
+</pre></details>
+<p><strong>直接运行会启动前台进程。</strong> 首次按已保存配置注册，之后复用本机身份。保持进程运行，再从管理机查询 <code>agents list</code>。已安装后台服务时请避免再启动同一身份的第二个进程。</p>
+<pre><code class="language-sh">deploy cluster agent
+</code></pre>
+<p><code>--allow-module-runner</code> 默认关闭。开启后，已注册的控制端可借助此 Agent 账户的权限执行受支持的单任务模块，仅在明确授权时启用。</p>
+<h2 id="p5-在管理机提交剧本">在管理机提交剧本</h2>
+<h3 id="p5-deploy-cluster-playbook"><code>deploy cluster playbook</code></h3><details><summary>查看命令参数 · --help</summary><pre>使用现有剧本部署，自动复用当前控制端连接
+
+Usage:
+  deploy cluster playbook [playbook-name] [flags]
+
+Flags:
+  -a, --asset strings         临时上传本地文件/目录（可重复）；pkg/ 默认使用服务端包库，同名上传资源仅覆盖本次任务
+      --ca string             Controller CA PEM file
+      --check                 Run module checks on the selected targets without applying changes
+  -c, --controller string     Controller HTTPS origin
+      --detach                Return after submission; controller continues the deployment
+  -f, --file string           Existing Playbook YAML file
+      --forks int             Maximum parallel hosts (default 5)
+  -h, --help                  help for playbook
+  -i, --inventory string      Base INI/YAML inventory file or directory, overlaid by the playbook root inventory
+  -j, --job-id string         Stable UUID to recover a submission with a lost response
+      --json                  输出完整 JSON 结果；等待部署时进度写入 stderr
+      --limit strings         Limit target hosts or groups (default [])
+  -l, --log-file string       Optional JSONL event log
+      --plan                  Validate and print the task plan without executing on targets
+  -r, --project-root string   Root for portable project paths (default &quot;.&quot;)
+      --roles string          Roles directory (default: beside playbook, then ./roles)
+  -s, --set string            Extra variables: key=value,key2=value2
+  -S, --skip-tags strings     Skip tasks with the specified tags (default [])
+      --tags strings          Run tasks matching any of the specified tags (default [])
+  -t, --timeout duration      Overall controller timeout (default 1h0m0s)
+      --token-file string     Controller administrator token file
+  -v, --vars string           Existing variables YAML file
+  -w, --wait                  持续显示部署进度并等待结果；控制端模式默认提交后返回
+  -y, --yes                   Skip deployment confirmation
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>上传项目所需的文件，让控制端按清单匹配 Agent 并调度任务。下面用一个读取 <code>/etc/os-release</code> 文件状态的剧本演示。先确认 <code>web01</code> 已上线且有 <code>node=web01</code> 标签。</p>
+<p>将清单保存为 <code>lab/inventory.ini</code>，把示例地址换成现场地址。</p>
+<pre><code class="language-ini">[web]
+web01 ansible_host=192.0.2.11
+</code></pre>
+<p>默认按主机别名匹配 <code>node</code> 标签。也可以在清单中指定 <code>agent_id</code> 完整 UUID，或用 <code>agent_selector</code> 指定标签组合，两者互斥。<code>ansible_host</code> 可供任务取值，绑定 Agent 还要看别名或选择条件。每个实际目标（含委派主机）都应唯一匹配一个未撤销的 Agent。可用传统 INI 或 <code>all.children</code> 格式的 YAML，简洁的 <code>hosts/groups</code> 清单只适用于 SSH。</p>
+<p>把剧本保存为 <code>lab/inspect.yaml</code>。</p>
+<pre><code class="language-yaml">name: agent-inspection
+plays:
+  - name: 检查已注册节点
+    hosts: web
+    connection: agent
+    gather_facts: false
+    tasks:
+      - name: 查看系统版本文件状态
+        module: system.core.stat
+        args:
+          path: /etc/os-release
+        tags: [audit]
+</code></pre>
+<p>在 <code>lab/</code> 的上级目录运行。<strong><code>--plan</code> 会连接控制端并上传剧本、清单、变量及角色定义</strong>，请先核对其中的数据。控制端检查计划和节点绑定，跳过 <code>--asset</code> 与运行资源，不向目标机下发业务任务。</p>
+<pre><code class="language-sh">deploy cluster playbook -r lab -f lab/inspect.yaml -i lab/inventory.ini --limit web01 --plan
+</code></pre>
+<p>若要让目标机参与检查，把 <code>--plan</code> 换成 <code>--check --wait</code>，具体效果受模块检查模式支持情况影响。<code>--plan</code> 不能和 <code>--check</code> 或 <code>--wait</code> 同用。确认范围后，正式执行带 <code>audit</code> 标签的任务并保存本地 JSONL 日志。</p>
+<pre><code class="language-sh">deploy cluster playbook -r lab -f lab/inspect.yaml -i lab/inventory.ini \
+  --limit web01 --tags audit --wait --log-file audit.jsonl
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>目标</th>
+<th>参数和实际影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>指定输入</td>
+<td><code>-f</code> 指定 YAML 文件，也可以用位置参数指定剧本名。<code>-i</code> 接受清单文件或目录。<code>-v</code> 指定变量文件，<code>-s</code> 传入逗号分隔的键值对</td>
+</tr>
+<tr>
+<td>控制上传范围</td>
+<td><code>-r / --project-root</code> 限定项目根目录，输入路径仍从当前目录计算。实际执行会收集根目录下的 <code>templates/</code>、<code>files/</code>、<code>scripts/</code> 和 <code>roles/</code>。<code>--roles</code> 可选角色目录。文件应在项目根内，避免符号链接</td>
+</tr>
+<tr>
+<td>提供安装包</td>
+<td><code>pkg/</code> 默认取控制节点包库。重复指定 <code>-a / --asset</code> 可上传本地文件或目录，同名文件只覆盖本次任务。请先检查目录内是否混有凭据</td>
+</tr>
+<tr>
+<td>限定执行</td>
+<td><code>--limit</code> 选主机或组，<code>--tags</code> 选任务，<code>-S / --skip-tags</code> 跳过标签。<code>--forks</code> 默认并行 5 台，<code>-t / --timeout</code> 默认 1 小时，最长 24 小时。<code>-y</code> 跳过提交确认</td>
+</tr>
+<tr>
+<td>获取结果</td>
+<td>默认后台提交，显式 <code>--detach</code> 也会立即返回。用 <code>-w / --wait</code> 或 <code>--detach=false</code> 等待结束，不能混用。<code>-l / --log-file</code> 需要等待执行。<code>--json</code> 输出结构化结果，等待时进度写到标准错误</td>
+</tr>
+</tbody>
+</table>
+<p>后台提交成功表示控制端已接收任务，最终结果还要查 <code>jobs status</code>。担心网络中断时，可在提交前用 <code>--job-id</code> 指定新的 UUID。响应丢失后先按原 ID 查状态，确认任务请求尚未发出、仅上传中断时，可修复后用同一 ID 重试原任务。</p>
+<h2 id="p5-查询进度与处理异常">查询进度与处理异常</h2>
+<h3 id="p5-deploy-cluster-jobs"><code>deploy cluster jobs</code></h3><details><summary>查看命令参数 · --help</summary><pre>查看部署任务、日志、诊断和执行结果
+
+Usage:
+  deploy cluster jobs [command]
+
+Available Commands:
+  acknowledge
+  cancel
+  commands
+  diagnostics
+  list        按时间倒序列出部署任务
+  logs        查看部署日志，可持续跟随执行进度
+  status      查看状态、失败原因、目标主机和最近活动
+
+Flags:
+  -h, --help   help for jobs
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+
+Use &quot;deploy cluster jobs [command] --help&quot; for more information about a command.
+</pre></details>
+<p>用已登录的管理机查询控制端保存的剧本任务。除 <code>list</code> 外，本组命令都用 <code>-j / --id</code> 指定任务 UUID。示例用 <code>JOB_ID</code> 表示该值，执行取消或确认前先核对环境、任务名和目标机。</p>
+<pre><code class="language-sh">deploy cluster jobs --help
+</code></pre>
+<h3 id="p5-deploy-cluster-jobs-list"><code>deploy cluster jobs list</code></h3><details><summary>查看命令参数 · --help</summary><pre>按时间倒序列出部署任务
+
+Usage:
+  deploy cluster jobs list [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for list
+      --json                输出结构化 JSON，供脚本使用
+  -n, --limit int           显示最近多少个任务，0 表示全部 (default 20)
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>按创建时间从新到旧列出任务。<code>-n / --limit</code> 默认 20，设为 0 列出全部。用 <code>--json</code> 便于按名称、状态或时间查找任务 ID。</p>
+<pre><code class="language-sh">deploy cluster jobs list -n 20 --json
+</code></pre>
+<h3 id="p5-deploy-cluster-jobs-status"><code>deploy cluster jobs status</code></h3><details><summary>查看命令参数 · --help</summary><pre>查看状态、失败原因、目标主机和最近活动
+
+Usage:
+  deploy cluster jobs status [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+      --details             展开阶段、任务和 handler 计划
+  -h, --help                help for status
+  -j, --id string           Persisted job ID
+      --json                输出结构化 JSON，供脚本使用
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>查看单个任务的状态、目标主机、最近活动与失败原因。<code>--details</code> 展开阶段、任务和 handler 计划，脚本可用 <code>--json</code> 读取完整记录。</p>
+<pre><code class="language-sh">deploy cluster jobs status --id &quot;$JOB_ID&quot; --details
+</code></pre>
+<h3 id="p5-deploy-cluster-jobs-logs"><code>deploy cluster jobs logs</code></h3><details><summary>查看命令参数 · --help</summary><pre>查看部署日志，可持续跟随执行进度
+
+Usage:
+  deploy cluster jobs logs [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -f, --follow              持续显示新增日志，任务结束后退出；Ctrl+C 只停止查看
+  -h, --help                help for logs
+  -j, --id string           Persisted job ID
+      --json                输出结构化 JSON，供脚本使用
+      --offset int          Last received event sequence
+  -n, --tail int            从最近 N 条事件开始，默认读取全部日志
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>默认读取现有日志快照。<code>-n / --tail</code> 从最近若干条事件开始，<code>-f / --follow</code> 持续跟踪到任务结束。按 Ctrl+C 只退出查看，后台任务继续运行。</p>
+<pre><code class="language-sh">deploy cluster jobs logs --id &quot;$JOB_ID&quot; --tail 50 --follow
+</code></pre>
+<p>断线时用最后收到的事件序号 <code>OFFSET</code> 续读，去掉 <code>--tail</code>。需要 JSON 快照时使用 <code>--json</code>，不能同时指定 <code>--follow</code>。</p>
+<pre><code class="language-sh">deploy cluster jobs logs --id &quot;$JOB_ID&quot; --offset &quot;$OFFSET&quot; --json
+</code></pre>
+<h3 id="p5-deploy-cluster-jobs-diagnostics"><code>deploy cluster jobs diagnostics</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster jobs diagnostics [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for diagnostics
+  -j, --id string           Persisted job ID
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>按任务 ID 取回控制端保存的诊断信息，结合任务日志排查异常主机。<code>runtime</code> 记录运行时信息，<code>configuration_and_probes</code> 包含配置与探测记录。诊断数据可能含内部地址、进程和执行信息，转发前请检查并脱敏。</p>
+<pre><code class="language-sh">deploy cluster jobs diagnostics --id &quot;$JOB_ID&quot;
+</code></pre>
+<h3 id="p5-deploy-cluster-jobs-commands"><code>deploy cluster jobs commands</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster jobs commands [flags]
+
+Flags:
+      --after string        Command page cursor returned as next
+      --ca string           Controller CA PEM file
+      --command-id string   One command including full captured output
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for commands
+  -j, --id string           Persisted job ID
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>按任务查询各节点上的命令记录。第一页有 <code>next</code> 时将其作为 <code>CURSOR</code> 翻页。需要单条命令捕获的输出时，用记录中的 <code>id</code> 设置 <code>COMMAND_ID</code>。输出可能含敏感信息。</p>
+<pre><code class="language-sh">deploy cluster jobs commands --id &quot;$JOB_ID&quot;
+deploy cluster jobs commands --id &quot;$JOB_ID&quot; --after &quot;$CURSOR&quot;
+deploy cluster jobs commands --id &quot;$JOB_ID&quot; --command-id &quot;$COMMAND_ID&quot;
+</code></pre>
+<h3 id="p5-deploy-cluster-jobs-cancel"><code>deploy cluster jobs cancel</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster jobs cancel [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for cancel
+  -j, --id string           Persisted job ID
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>对指定任务发出取消请求。运行中的任务可能先进入 <code>cancelling</code>，请继续查询状态，核实各节点是否停止。已经写入的文件和发生的服务变更不会自动回滚。</p>
+<pre><code class="language-sh">deploy cluster jobs cancel --id &quot;$JOB_ID&quot;
+</code></pre>
+<h3 id="p5-deploy-cluster-jobs-acknowledge"><code>deploy cluster jobs acknowledge</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster jobs acknowledge [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+      --effects-inspected   Confirm all uncertain command effects have been inspected
+  -h, --help                help for acknowledge
+  -j, --id string           Persisted job ID
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>仅用于 <code>interrupted</code> 状态的任务。先核查命令记录，确认所有相关 Agent 均已报告命令停止，逐台检查实际变更，再以 <code>--effects-inspected</code> 提交人工确认。成功后任务标为 <code>acknowledged</code> 并释放目标机的独占权，原有变更仍会保留。</p>
+<pre><code class="language-sh">deploy cluster jobs acknowledge --id &quot;$JOB_ID&quot; --effects-inspected
+</code></pre>
+<h2 id="p5-登记与管理已安装的组件">登记与管理已安装的组件</h2>
+<h3 id="p5-deploy-cluster-components"><code>deploy cluster components</code></h3><details><summary>查看命令参数 · --help</summary><pre>Manage plugin-defined component lifecycle and recovery
+
+Usage:
+  deploy cluster components [command]
+
+Available Commands:
+  acknowledge
+  detail
+  disable
+  enable
+  list
+  operation
+  plugins
+  recover
+  register    Register an installed component from JSON (use - for stdin)
+  restart
+  start
+  stop
+  unregister
+
+Flags:
+  -h, --help   help for components
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+
+Use &quot;deploy cluster components [command] --help&quot; for more information about a command.
+</pre></details>
+<p>在管理机通过控制端插件登记已安装的软件，监督进程或执行启停操作。软件安装、备份和卸载由各自的剧本或运维流程负责。本组命令使用控制端的组件实例 ID，与本地 <code>deploy instance</code> 的记录分开。</p>
+<pre><code class="language-sh">deploy cluster components --help
+</code></pre>
+<p>每次变更前先核对目标、当前状态和版本。以下几个值分别来自不同的返回字段。</p>
+<table>
+<thead>
+<tr>
+<th>示例变量</th>
+<th>从哪里取值</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>INSTANCE_ID</code>、<code>EDIT_VERSION</code></td>
+<td>实例详情的 <code>id</code>、<code>version</code></td>
+<td>启停、设置监督和注销实例</td>
+</tr>
+<tr>
+<td><code>OPERATION_ID</code></td>
+<td>启停回执的 <code>operationId</code>，也可查实例的 <code>lastOperationId</code></td>
+<td>查询某次操作、确认结果不明的操作</td>
+</tr>
+<tr>
+<td><code>OPERATION_VERSION</code></td>
+<td>操作详情的 <code>version</code></td>
+<td>人工确认时校验本次操作版本</td>
+</tr>
+<tr>
+<td><code>REQUEST_ID</code></td>
+<td>每次新请求单独生成的 UUID</td>
+<td>响应丢失时识别同一次请求</td>
+</tr>
+</tbody>
+</table>
+<p>启停、监督、注销和人工确认都支持 <code>--request-id "$REQUEST_ID"</code>。省略时 CLI 自动生成并打印到标准错误。响应丢失后先查状态，需要重试同一次请求时保留原 UUID、版本及参数。出现版本冲突时，重新查询详情并核对前一次变更的结果，再决定下一步。</p>
+<h3 id="p5-deploy-cluster-components-plugins"><code>deploy cluster components plugins</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster components plugins [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for plugins
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>查询当前控制端加载的组件插件。登记前核实插件 ID、拓扑、角色和进程路径要求。若缺少所需插件，先检查控制服务加载的插件目录。</p>
+<pre><code class="language-sh">deploy cluster components plugins
+</code></pre>
+<h3 id="p5-deploy-cluster-components-list"><code>deploy cluster components list</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster components list [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for list
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>按创建时间从新到旧查看已登记的实例。默认响应中的 <code>items</code> 只含第一页，最多 20 项。核对 <code>total</code>，此版 CLI 没有翻页参数，已知 UUID 时可用 <code>detail</code> 定位。</p>
+<pre><code class="language-sh">deploy cluster components list
+</code></pre>
+<h3 id="p5-deploy-cluster-components-register"><code>deploy cluster components register</code></h3><details><summary>查看命令参数 · --help</summary><pre>Register an installed component from JSON (use - for stdin)
+
+Usage:
+  deploy cluster components register [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -f, --file string         Registration JSON file (default &quot;-&quot;)
+  -h, --help                help for register
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>提交 JSON 登记已有组件。以单机 Redis 为例，先核对目标机上的 <code>/opt/redis/control.sh</code>、<code>/opt/redis/bin/redis-server</code> 和 <code>/run/redis/redis_6379.pid</code>，并确认该进程尚未被管理。把以下内容保存为 <code>component.json</code>。给 <code>requestId</code> 和 <code>instanceId</code> 分别生成新的非零 UUID，<code>agentId</code> 使用已注册且未撤销的节点 UUID，均采用带连字符的小写标准格式。</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;lab-redis&quot;,
+  &quot;requestId&quot;: &quot;本次登记请求的 UUID&quot;,
+  &quot;instanceId&quot;: &quot;新组件实例的 UUID&quot;,
+  &quot;componentKey&quot;: &quot;redis&quot;,
+  &quot;topologyKey&quot;: &quot;standalone&quot;,
+  &quot;roles&quot;: [
+    {&quot;roleKey&quot;: &quot;redis&quot;, &quot;ordinal&quot;: 1, &quot;agentId&quot;: &quot;目标 Agent 的完整 UUID&quot;}
+  ],
+  &quot;configuration&quot;: {
+    &quot;redis_install_dir&quot;: &quot;/opt/redis&quot;,
+    &quot;redis_run_dir&quot;: &quot;/run/redis&quot;,
+    &quot;redis_port&quot;: 6379
+  }
+}
+</code></pre>
+<pre><code class="language-sh">deploy cluster components register -f component.json
+</code></pre>
+<p>省略 <code>-f</code> 或传 <code>-f -</code> 时从标准输入读取 JSON。登记成功后实例状态为 <code>INSTALLED</code>，监督默认关闭。实际服务状态仍需在目标机核实。</p>
+<h3 id="p5-deploy-cluster-components-detail"><code>deploy cluster components detail</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster components detail [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for detail
+      --id string           Resource UUID
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>用实例 UUID 获取生命周期状态 <code>lifecycleState</code>、最新编辑版本 <code>version</code>、监督状态和最近操作。每次变更前都要刷新 <code>EDIT_VERSION</code>，避免沿用前一次的版本。</p>
+<pre><code class="language-sh">deploy cluster components detail --id &quot;$INSTANCE_ID&quot;
+</code></pre>
+<h3 id="p5-deploy-cluster-components-enable"><code>deploy cluster components enable</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster components enable [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for enable
+      --id string           Instance UUID (operation UUID for acknowledge)
+      --request-id string   Reuse this UUID when retrying a lost response
+      --token-file string   Controller administrator token file
+      --version int         Expected instance edit version (operation version for acknowledge)
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>启用进程监督。确认插件与 Agent 支持此能力，且允许 Agent 自动恢复进程后再执行。状态为 <code>STOPPED</code> 的实例会保持停止。</p>
+<pre><code class="language-sh">deploy cluster components enable --id &quot;$INSTANCE_ID&quot; --version &quot;$EDIT_VERSION&quot;
+</code></pre>
+<p><code>PENDING</code> 表示请求已受理。查询 <code>detail</code>，等 <code>supervisionAppliedVersion</code> 追上 <code>supervisionVersion</code>，再检查 <code>supervisionProcesses</code> 和 <code>supervisionError</code>，核实各进程情况。</p>
+<h3 id="p5-deploy-cluster-components-recover"><code>deploy cluster components recover</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster components recover [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for recover
+      --id string           Instance UUID (operation UUID for acknowledge)
+      --request-id string   Reuse this UUID when retrying a lost response
+      --token-file string   Controller administrator token file
+      --version int         Expected instance edit version (operation version for acknowledge)
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>进程反复失败时，先查清并修复原因。该命令重新启用监督并要求重置失败记录，随后按启用监督的步骤检查版本是否同步。处于 <code>STOPPED</code> 的实例仍需单独启动。</p>
+<pre><code class="language-sh">deploy cluster components recover --id &quot;$INSTANCE_ID&quot; --version &quot;$EDIT_VERSION&quot;
+</code></pre>
+<h3 id="p5-deploy-cluster-components-disable"><code>deploy cluster components disable</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster components disable [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for disable
+      --id string           Instance UUID (operation UUID for acknowledge)
+      --request-id string   Reuse this UUID when retrying a lost response
+      --token-file string   Controller administrator token file
+      --version int         Expected instance edit version (operation version for acknowledge)
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>关闭进程监督，适用于转交维护或准备注销。服务会保持当前运行状态。等待详情中的监督版本同步后，确认 <code>supervisionEnabled</code> 为 <code>false</code>。</p>
+<pre><code class="language-sh">deploy cluster components disable --id &quot;$INSTANCE_ID&quot; --version &quot;$EDIT_VERSION&quot;
+</code></pre>
+<h3 id="p5-deploy-cluster-components-start"><code>deploy cluster components start</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster components start [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for start
+      --id string           Instance UUID (operation UUID for acknowledge)
+      --request-id string   Reuse this UUID when retrying a lost response
+      --token-file string   Controller administrator token file
+      --version int         Expected instance edit version (operation version for acknowledge)
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>通过插件在目标机上启动服务。先确认服务需要启动、涉及的 Agent 可用且没有其他操作占用。拿到回执后记录 <code>operationId</code>，再查询实际执行结果。</p>
+<pre><code class="language-sh">deploy cluster components start --id &quot;$INSTANCE_ID&quot; --version &quot;$EDIT_VERSION&quot;
+</code></pre>
+<h3 id="p5-deploy-cluster-components-restart"><code>deploy cluster components restart</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster components restart [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for restart
+      --id string           Instance UUID (operation UUID for acknowledge)
+      --request-id string   Reuse this UUID when retrying a lost response
+      --token-file string   Controller administrator token file
+      --version int         Expected instance edit version (operation version for acknowledge)
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>重启会中断服务。先核对实例状态，安排维护窗口并完成必要的流量切换。<code>STOPPED</code> 状态需用 <code>start</code>。重启受理后，查询操作结果并验证业务可用性。</p>
+<pre><code class="language-sh">deploy cluster components restart --id &quot;$INSTANCE_ID&quot; --version &quot;$EDIT_VERSION&quot;
+</code></pre>
+<h3 id="p5-deploy-cluster-components-stop"><code>deploy cluster components stop</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster components stop [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for stop
+      --id string           Instance UUID (operation UUID for acknowledge)
+      --request-id string   Reuse this UUID when retrying a lost response
+      --token-file string   Controller administrator token file
+      --version int         Expected instance edit version (operation version for acknowledge)
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>在允许中断业务时提交停服操作。先确认目标实例和最新版本，等待操作完成，并复查 <code>lifecycleState</code> 是否为 <code>STOPPED</code>。</p>
+<pre><code class="language-sh">deploy cluster components stop --id &quot;$INSTANCE_ID&quot; --version &quot;$EDIT_VERSION&quot;
+</code></pre>
+<h3 id="p5-deploy-cluster-components-operation"><code>deploy cluster components operation</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster components operation [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for operation
+      --id string           Resource UUID
+      --token-file string   Controller administrator token file
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>这里的 <code>--id</code> 填入操作 UUID。通过 <code>state</code>、<code>completedSteps</code> 和 <code>errorCode</code> 判断启停进度和异常原因。操作还在执行时，等待结果后再发起下一次变更。</p>
+<pre><code class="language-sh">deploy cluster components operation --id &quot;$OPERATION_ID&quot;
+</code></pre>
+<h3 id="p5-deploy-cluster-components-acknowledge"><code>deploy cluster components acknowledge</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster components acknowledge [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+      --effects-inspected   Acknowledge that unknown command effects were manually inspected
+  -h, --help                help for acknowledge
+      --id string           Instance UUID (operation UUID for acknowledge)
+      --note string         Inspection findings (required for acknowledgement)
+      --request-id string   Reuse this UUID when retrying a lost response
+      --token-file string   Controller administrator token file
+      --version int         Expected instance edit version (operation version for acknowledge)
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>仅在实例最近一次操作为 <code>NEEDS_ATTENTION</code>，并且已逐台核实进程、端口、日志及实际影响后执行。使用<strong>操作的 UUID 和版本</strong>。<code>--effects-inspected</code> 表明确已检查，<code>--note</code> 填写真实核查结论，示例用 <code>INSPECTION_NOTE</code> 表示。</p>
+<pre><code class="language-sh">deploy cluster components acknowledge --id &quot;$OPERATION_ID&quot; --version &quot;$OPERATION_VERSION&quot; \
+  --effects-inspected --note &quot;$INSPECTION_NOTE&quot;
+</code></pre>
+<p>操作变为 <code>ACKNOWLEDGED</code>，只记录人工核查结果。控制端不会重放命令或自动判定服务已恢复。请重新查询实例详情再决定后续动作。</p>
+<h3 id="p5-deploy-cluster-components-unregister"><code>deploy cluster components unregister</code></h3><details><summary>查看命令参数 · --help</summary><pre>Usage:
+  deploy cluster components unregister [flags]
+
+Flags:
+      --ca string           Controller CA PEM file
+  -c, --controller string   Controller HTTPS origin
+  -h, --help                help for unregister
+      --id string           Instance UUID (operation UUID for acknowledge)
+      --request-id string   Reuse this UUID when retrying a lost response
+      --token-file string   Controller administrator token file
+      --version int         Expected instance edit version (operation version for acknowledge)
+
+Global Flags:
+  -C, --config string    控制节点连接配置文件（默认用户配置目录下 deploy/remote.yaml，兼容已有配置）
+  -x, --context string   本次命令使用的已保存环境
+</pre></details>
+<p>解除控制端对组件的管理。实例必须已停止且无进行中的操作，监督已关闭且版本已同步。先查询 <code>detail</code>，核对 <code>STOPPED</code> 和最新实例版本。</p>
+<pre><code class="language-sh">deploy cluster components unregister --id &quot;$INSTANCE_ID&quot; --version &quot;$EDIT_VERSION&quot;
+</code></pre>
+<p>注销后保留操作历史和目标机上的组件文件。原实例 UUID 不能再次用于登记。</p></article>
+<article id="p6"><h1 id="p6-版本帮助命令补全与服务配置">版本、帮助、命令补全与服务配置</h1>
+<p><a href="#p1">命令总览</a> · <a href="#p0">Kubernetes 离线部署</a></p>
+<h2 id="p6-先辨认程序">先辨认程序</h2>
+<h3 id="p6-deploy-version"><code>deploy version</code></h3><details><summary>查看命令参数 · --help</summary><pre>显示 Deploy 版本和构建信息
+
+Usage:
+  deploy version [flags]
+
+Flags:
+  -h, --help   help for version
+</pre></details>
+<p>显示版本、构建类型、目标系统和架构、Go 版本及构建提交。排查两台机器命令不一致时，比较两端实际执行的文件与这些信息。根命令的 <code>-v</code> 或 <code>--version</code> 只给版本摘要。</p>
+<pre><code class="language-sh">deploy version
+deploy --version
+</code></pre>
+<p>本手册核对的文件名是 <code>deploy_amd64_1.0.2</code>，本次拿到的文件自报 <code>deploy v0.1.0-dev</code>，构建类型为精简版，平台为 <code>linux/amd64</code>。文件名和自报版本可能不同，遇到参数差异请查本机的帮助。</p>
+<h3 id="p6-deploy-help"><code>deploy help</code></h3><details><summary>查看命令参数 · --help</summary><pre>Help provides help for any command in the application.
+Simply type deploy help [path to command] for full details.
+
+Usage:
+  deploy help [command] [flags]
+
+Flags:
+  -h, --help   help for help
+</pre></details>
+<p>按完整命令路径查看用法、可用子命令、参数及默认值。下面两种方式都只查看导出命令的帮助，适合在输入会修改环境的命令前先确认语法。</p>
+<pre><code class="language-sh">deploy help artifact export
+deploy artifact export --help
+</code></pre>
+<p><code>deploy --help</code> 展示顶层入口。<code>[flags]</code> 代表可选参数，<code>&lt;项目&gt;</code> 代表需要替换的值，不要把尖括号原样输入 Shell。</p>
+<h3 id="p6-deploy-api"><code>deploy api</code></h3><details><summary>查看命令参数 · --help</summary><pre>lite 版本不包含 API 服务器功能。
+
+如需 API 功能，请使用完整版本：
+  go build -o deploy-full .
+
+或下载预编译的完整版本。
+
+Usage:
+  deploy api [flags]
+
+Flags:
+  -h, --help   help for api
+</pre></details>
+<p>API 服务入口仅在完整版可用。精简版保留了提示信息，用这个文件执行 <code>api</code> 无法启动 API 服务。离线打包和 SSH 部署都可以直接使用精简版。</p>
+<pre><code class="language-sh">deploy api --help
+</code></pre>
+<h2 id="p6-按终端启用命令补全">按终端启用命令补全</h2>
+<h3 id="p6-deploy-completion"><code>deploy completion</code></h3><details><summary>查看命令参数 · --help</summary><pre>Generate the autocompletion script for deploy for the specified shell.
+See each sub-command&#x27;s help for details on how to use the generated script.
+
+Usage:
+  deploy completion [command]
+
+Available Commands:
+  bash        Generate the autocompletion script for bash
+  fish        Generate the autocompletion script for fish
+  powershell  Generate the autocompletion script for powershell
+  zsh         Generate the autocompletion script for zsh
+
+Flags:
+  -h, --help   help for completion
+
+Use &quot;deploy completion [command] --help&quot; for more information about a command.
+</pre></details>
+<p>根据 Shell 生成补全脚本。以下示例假设可执行文件在 <code>PATH</code> 中且命令名为 <code>deploy</code>，各脚本只在相应的 Shell 中使用。先将脚本保存到新的本地文件，核对后再加载。可追加 <code>--no-descriptions</code> 省略候选项描述。</p>
+<pre><code class="language-sh">deploy completion --help
+</code></pre>
+<h3 id="p6-deploy-completion-bash"><code>deploy completion bash</code></h3><details><summary>查看命令参数 · --help</summary><pre>Generate the autocompletion script for the bash shell.
+
+This script depends on the &#x27;bash-completion&#x27; package.
+If it is not installed already, you can install it via your OS&#x27;s package manager.
+
+To load completions in your current shell session:
+
+	source &lt;(deploy completion bash)
+
+To load completions for every new session, execute once:
+
+#### Linux:
+
+	deploy completion bash &gt; /etc/bash_completion.d/deploy
+
+#### macOS:
+
+	deploy completion bash &gt; $(brew --prefix)/etc/bash_completion.d/deploy
+
+You will need to start a new shell for this setup to take effect.
+
+Usage:
+  deploy completion bash
+
+Flags:
+  -h, --help              help for bash
+      --no-descriptions   disable completion descriptions
+</pre></details>
+<p>Bash 补全依赖 <code>bash-completion</code>。下面的 <code>source</code> 只影响当前 Bash 会话。</p>
+<pre><code class="language-bash">deploy completion bash &gt; deploy-completion.bash
+source ./deploy-completion.bash
+</code></pre>
+<h3 id="p6-deploy-completion-zsh"><code>deploy completion zsh</code></h3><details><summary>查看命令参数 · --help</summary><pre>Generate the autocompletion script for the zsh shell.
+
+If shell completion is not already enabled in your environment you will need
+to enable it.  You can execute the following once:
+
+	echo &quot;autoload -U compinit; compinit&quot; &gt;&gt; ~/.zshrc
+
+To load completions in your current shell session:
+
+	source &lt;(deploy completion zsh)
+
+To load completions for every new session, execute once:
+
+#### Linux:
+
+	deploy completion zsh &gt; &quot;${fpath[1]}/_deploy&quot;
+
+#### macOS:
+
+	deploy completion zsh &gt; $(brew --prefix)/share/zsh/site-functions/_deploy
+
+You will need to start a new shell for this setup to take effect.
+
+Usage:
+  deploy completion zsh [flags]
+
+Flags:
+  -h, --help              help for zsh
+      --no-descriptions   disable completion descriptions
+</pre></details>
+<p>Zsh 需要先初始化补全系统。如果当前会话已经执行过 <code>compinit</code>，跳过第一行。</p>
+<pre><code class="language-zsh">autoload -Uz compinit &amp;&amp; compinit
+deploy completion zsh &gt; _deploy
+source ./_deploy
+</code></pre>
+<h3 id="p6-deploy-completion-fish"><code>deploy completion fish</code></h3><details><summary>查看命令参数 · --help</summary><pre>Generate the autocompletion script for the fish shell.
+
+To load completions in your current shell session:
+
+	deploy completion fish | source
+
+To load completions for every new session, execute once:
+
+	deploy completion fish &gt; ~/.config/fish/completions/deploy.fish
+
+You will need to start a new shell for this setup to take effect.
+
+Usage:
+  deploy completion fish [flags]
+
+Flags:
+  -h, --help              help for fish
+      --no-descriptions   disable completion descriptions
+</pre></details>
+<p>生成 Fish 使用的函数和候选项定义。加载后可以在当前会话测试子命令补全。</p>
+<pre><code class="language-fish">deploy completion fish &gt; deploy.fish
+source ./deploy.fish
+</code></pre>
+<h3 id="p6-deploy-completion-powershell"><code>deploy completion powershell</code></h3><details><summary>查看命令参数 · --help</summary><pre>Generate the autocompletion script for powershell.
+
+To load completions in your current shell session:
+
+	deploy completion powershell | Out-String | Invoke-Expression
+
+To load completions for every new session, add the output of the above command
+to your powershell profile.
+
+Usage:
+  deploy completion powershell [flags]
+
+Flags:
+  -h, --help              help for powershell
+      --no-descriptions   disable completion descriptions
+</pre></details>
+<p>生成 PowerShell 参数补全注册脚本。使用 PowerShell 对应平台的 CLI，在当前会话点加载已核对的脚本。</p>
+<pre><code class="language-powershell">deploy completion powershell | Set-Content -Encoding utf8 -Path ./deploy-completion.ps1
+. ./deploy-completion.ps1
+</code></pre>
+<h2 id="p6-服务配置">服务配置</h2>
+<h3 id="p6-deploy-config"><code>deploy config</code></h3><details><summary>查看命令参数 · --help</summary><pre>加密和校验配置密码
+
+Usage:
+  deploy config [command]
+
+Available Commands:
+  check         Verify configuration decryption without starting services or printing secrets
+  encrypt       Encrypt YAML passwords and mark them with passwordEncrypted
+  encrypt-value Encrypt one password for a field configured with passwordEncrypted: true
+  keygen        根据应用名和口令生成配置密钥文件
+
+Flags:
+  -h, --help   help for config
+
+Use &quot;deploy config [command] --help&quot; for more information about a command.
+</pre></details>
+<p>处理 API 或 Worker 使用的服务配置 YAML 及其中受支持的密码字段。Kubernetes 项目里的 <code>lab/config.yaml</code> 由 <a href="#p2-deploy-project-validate"><code>project validate</code></a> 校验，节点 SSH 密钥在 <code>inventory.yaml</code> 配置。只做离线部署可以跳过本节。</p>
+<pre><code class="language-sh">deploy config --help
+</code></pre>
+<h3 id="p6-deploy-config-keygen"><code>deploy config keygen</code></h3><details><summary>查看命令参数 · --help</summary><pre>根据应用名和口令生成配置密钥文件
+
+Usage:
+  deploy config keygen [flags]
+
+Flags:
+  -h, --help                 help for keygen
+      --output string        应用密钥输出路径 (default &quot;.local/keys/config-app.key&quot;)
+      --private-key string   Legacy RSA PKCS8 private key output file
+      --public-key string    Legacy RSA PKIX public key output file
+</pre></details>
+<p>在受限目录创建应用配置密钥文件，按提示输入应用名和口令。<code>--output</code> 默认是 <code>.local/keys/config-app.key</code>。将环境变量指向实际文件，供后续配置命令和读取该配置的服务使用。保留原密钥的安全备份。</p>
+<pre><code class="language-sh">deploy config keygen --output .local/keys/service.key
+export DEPLOY_CONFIG_KEY_FILE=&quot;$PWD/.local/keys/service.key&quot;
+</code></pre>
+<p>旧配置使用的 <code>--private-key</code> 和 <code>--public-key</code> 需要成对指定，不能同时指定 <code>--output</code>。应用密钥、明文配置和输入口令都不要提交到仓库或打入交付包。</p>
+<h3 id="p6-deploy-config-encrypt"><code>deploy config encrypt</code></h3><details><summary>查看命令参数 · --help</summary><pre>Encrypt YAML passwords and mark them with passwordEncrypted
+
+Usage:
+  deploy config encrypt [flags]
+
+Flags:
+      --algorithm string    Application password algorithm: aes-256-gcm or xchacha20-poly1305 (default &quot;aes-256-gcm&quot;)
+      --all                 Encrypt all supported password fields present in the file
+      --field strings       Password paths (scm.password, storage.mysql.password, cache.redis.password, recordingStorage.password)
+  -h, --help                help for encrypt
+      --input string        Source YAML file
+      --output string       New encrypted YAML file
+      --public-key string   Use legacy RSA encryption with this public key file
+</pre></details>
+<p>从 <code>--input</code> 读取服务配置，将选定密码字段加密，设置同级 <code>passwordEncrypted</code> 标志，并写入 <code>--output</code> 指定的新文件。示例假设已经准备好明文服务配置和上一步的密钥。</p>
+<pre><code class="language-sh">deploy config encrypt --input .local/service.plain.yaml \
+  --output .local/service.sealed.yaml --all
+</code></pre>
+<p><code>--all</code> 处理现有的受支持字段。也可改用一个或多个 <code>--field</code> 选择 <code>scm.password</code>、<code>storage.mysql.password</code>、<code>cache.redis.password</code> 或 <code>recordingStorage.password</code>。未选中的明文字段仍然是明文，交付前请核对。<code>--algorithm</code> 默认是 <code>aes-256-gcm</code>，也支持 <code>xchacha20-poly1305</code>。旧版公钥模式使用 <code>--public-key</code>。</p>
+<h3 id="p6-deploy-config-encrypt-value"><code>deploy config encrypt-value</code></h3><details><summary>查看命令参数 · --help</summary><pre>Encrypt one password for a field configured with passwordEncrypted: true
+
+Usage:
+  deploy config encrypt-value [flags]
+
+Flags:
+      --algorithm string    Application password algorithm: aes-256-gcm or xchacha20-poly1305 (default &quot;aes-256-gcm&quot;)
+  -h, --help                help for encrypt-value
+      --input string        UTF-8 value file, or - for stdin; preserves whitespace
+      --output string       New Base64 ciphertext file; otherwise print ciphertext to stdout
+      --public-key string   Use legacy RSA encryption with this public key file
+</pre></details>
+<p>只加密一个值。省略 <code>--input</code> 时可按提示输入。指定 UTF-8 文件或 <code>--input -</code> 时会保留空白和末尾换行，注意不要意外改变原值。没有 <code>--output</code> 时密文写入标准输出。</p>
+<pre><code class="language-sh">deploy config encrypt-value --output .local/value.sealed.txt
+</code></pre>
+<p>将密文放入对应配置的 <code>password</code> 字段，并将同级 <code>passwordEncrypted</code> 设为 <code>true</code>。本命令不会替你修改原 YAML。</p>
+<h3 id="p6-deploy-config-check"><code>deploy config check</code></h3><details><summary>查看命令参数 · --help</summary><pre>Verify configuration decryption without starting services or printing secrets
+
+Usage:
+  deploy config check [flags]
+
+Flags:
+  -h, --help           help for check
+      --input string   Configuration file to check
+</pre></details>
+<p>用当前环境的密钥读取指定服务配置，检查能否成功解密。该命令不启动服务，不打印密码，也不验证数据库或缓存的网络连通性。</p>
+<pre><code class="language-sh">deploy config check --input .local/service.sealed.yaml
+</code></pre>
+<p>如果返回非零状态，先核对输入文件、密钥文件路径、读取权限和字段标记。</p></article>
+<article id="p7"><h1 id="p7-deploy-部署项目仓库">Deploy 部署项目仓库</h1>
+<p>国内版 <code>kubernetes@2.2.1-cn</code> 新增独立的 <code>precheck</code> 动作，适用于 Linux amd64 的 Kubernetes <code>v1.33.13</code> 和 <code>v1.32.13</code> 新集群。沿用 <code>2.2.0-cn</code> 的组件、国内下载地址、文件校验值、镜像摘要及安装流程。原版本仍可按原引用使用。</p>
+<p>两个 Kubernetes 分支都已结束上游维护。请在选型时核对 <a href="https://kubernetes.io/releases/1.32/">1.32</a> 和 <a href="https://kubernetes.io/releases/1.33/">1.33</a> 的维护状态。</p>
+<h2 id="p7-使用手册">使用手册</h2>
+<table>
+<thead>
+<tr>
+<th>你手头的任务</th>
+<th>从这里开始</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>联网机打包、交付到内网、预检、正式部署与验收</td>
+<td><strong><a href="#p0">Kubernetes 离线部署全流程</a></strong></td>
+</tr>
+<tr>
+<td>查命令用途、关键参数、示例及操作影响</td>
+<td><strong><a href="#p1">Deploy CLI 全部命令解读</a></strong></td>
+</tr>
+<tr>
+<td>只想先检查服务器，还没准备 Kubernetes 制品</td>
+<td><a href="#p7-安装前检查">单独执行安装前检查</a></td>
+</tr>
+</tbody>
+</table>
+<p>完整交付顺序如下。已有离线包时，从内网控制机一行开始。</p>
+<pre><code class="language-text">联网机器    repo update → artifact generate → artifact export → artifact verify
+                            ↓ 拷贝 CLI、离线包和校验文件
+内网控制机  验包 → init → 修改配置和清单 → run precheck → plan → apply → status
+</code></pre>
+<p>从完整包执行 <code>deploy init 包路径 -o lab</code> 会导入项目和制品，<strong>无需再执行 <code>project install</code>、<code>project init</code> 或 <code>artifact import</code></strong>。</p>
+<h2 id="p7-登记或更新仓库">登记或更新仓库</h2>
+<p>以下命令使用 <code>deploy</code> 表示本机 CLI。首次使用时，登记提供 <a href="#p8">index.yaml</a> 的根地址。</p>
+<pre><code class="language-sh">deploy repo add team https://raw.githubusercontent.com/yangjunyjy/deploy-projects/main
+</code></pre>
+<p>已经登记过该地址时，直接更新本机索引并查看项目。</p>
+<pre><code class="language-sh">deploy repo update team
+deploy project search kubernetes --repo team
+</code></pre>
+<h2 id="p7-安装前检查">安装前检查</h2>
+<p>下面是<strong>仅预检</strong>的独立流程，适合还没有完整离线包、希望提前检查机器的场景。只需在能连接节点的控制机上获取项目定义。已从离线包初始化环境时，请直接用<a href="#p0-8-先校验文件再执行节点预检">环境目录执行预检</a>。</p>
+<pre><code class="language-sh">deploy project install kubernetes@2.2.1-cn --repo team
+deploy project init kubernetes@2.2.1-cn --version v1.33.13 -o lab-precheck
+</code></pre>
+<p>运行前先编辑 <a href="#p11">inventory.yaml</a> 和 <a href="#p10">config.yaml</a> 对应的本地文件。</p>
+<ol>
+<li>在 <code>lab-precheck/inventory.yaml</code> 中填写实际 SSH 用户、主机 IPv4 和分组，替换示例地址。单控制面与 etcd 都使用 <code>master01</code>，另设至少一台工作节点。每个别名应与目标机的 <code>hostname -s</code> 一致。</li>
+<li>在 <code>lab-precheck/config.yaml</code> 中核对版本、网段和运行时模式。默认托管仓库要求 <code>registry.address</code> 使用控制面实际 IPv4 加 <code>:5000/k8s</code>，并设置 <code>publish: true</code>。已有仓库按实际镜像前缀填写，地址中不要写协议或凭据。</li>
+<li>核实 SSH 主机密钥并将其登记到控制机的 <code>known_hosts</code>。部署账户需能免交互提权。推荐 SSH 密钥登录，使用密码等敏感输入时 CLI 会隐藏终端及日志中的报告明细。</li>
+</ol>
+<pre><code class="language-sh">deploy run precheck --project kubernetes@2.2.1-cn \
+  -c lab-precheck/config.yaml -i lab-precheck/inventory.yaml
+</code></pre>
+<p>查看全部节点时不要加 <code>--limit</code>。只复查一台可追加 <code>--limit worker01</code>。可用 <code>--log-file precheck.jsonl</code> 保留执行记录。<code>--plan</code> 只显示计划，<code>--check</code> 会跳过命令执行，两者都无法取得真实检查结果。</p>
+<h3 id="p7-如何读报告">如何读报告</h3>
+<p>每台可连接的节点会列出逐项结果与汇总。以下为节选。</p>
+<pre><code class="language-text">worker01 (192.0.2.11) · Kubernetes v1.33.13 · 新装预检
+  [PASS] cgroup v2（cpu cpuset memory pids）
+  [WARN] CPU 4 核，内存 1900 MiB，建议每台至少 2 GiB
+  [FAIL] 内核 4.18.0 不满足 Calico 3.31 的 5.10+ 基线，请升级后重启或更换系统
+  汇总  通过 16  警告 1  失败 1
+</code></pre>
+<p>仅有 <code>PASS</code> 和 <code>WARN</code> 时返回 0。任一节点出现 <code>FAIL</code>、连接或执行错误时返回非零状态。按提示修复后重新运行。该动作通过 SSH 在节点本机读取状态，不上传脚本、不安装软件、不修改配置、不启动服务。它只适用于新装前检查，安装、扩容和升级不会自动调用该动作。</p>
+<h3 id="p7-系统依赖与检查范围">系统依赖与检查范围</h3>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>要求与处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主机</td>
+<td>Linux x86_64、glibc、systemd、Bash、关闭 Swap。内核按 <a href="https://docs.tigera.io/calico/3.31/getting-started/kubernetes/requirements">Calico 3.31</a> 要求至少 5.10，推荐 cgroup v2。</td>
+</tr>
+<tr>
+<td>资源</td>
+<td>控制面至少 2 核、1700 MiB，建议每台至少 2 GiB。检查临时目录、组件与仓库分区，剩余不足 20 GiB 时提示评估容量。该值是提醒阈值。</td>
+</tr>
+<tr>
+<td>内核与网络</td>
+<td>检查 overlay、br_netfilter、vxlan、nf_conntrack、ip_set、BPF 目录及 cgroup。检查 Pod、Service 和本机全局 IPv4 网段是否重叠、所需 TCP 端口是否占用。</td>
+</tr>
+<tr>
+<td>基础命令</td>
+<td>Bash、GNU coreutils、hostname、grep、awk、sed、cmp、tar、gzip、systemctl、mount、nsenter、modprobe、sysctl、curl、openssl。Kubernetes 1.33 还检查 losetup、cp。</td>
+</tr>
+<tr>
+<td>网络命令</td>
+<td>ip、tc、iptables、conntrack。ss 用于检查本机监听端口。缺少命令时核对发行版软件包及提权后的 PATH。</td>
+</tr>
+<tr>
+<td>自建仓库</td>
+<td>控制面需有 useradd、id、chgrp。检查 OpenSSL 的 req -addext、verify -verify_ip 及 <a href="https://curl.se/docs/optionsall.html">curl 的 --retry-connrefused</a>（7.52.0 起）。</td>
+</tr>
+<tr>
+<td>运行时</td>
+<td>托管模式检查已有 containerd、ctr、runc 和配置冲突。复用模式核对服务、标准 socket、ctr 1.7.x、runc、CRI 插件、systemd cgroup、证书目录和 pause 镜像配置。</td>
+</tr>
+<tr>
+<td>旧数据</td>
+<td>检测到已有集群、etcd 或网络配置时请核实节点用途，不要直接删除。</td>
+</tr>
+</tbody>
+</table>
+<p>查找缺失命令时可参考下表，具体包名以目标发行版为准。操作系统依赖需要另行准备。</p>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>Ubuntu / Debian 常用包</th>
+<th>Rocky Linux / AlmaLinux 常用包</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ip、ss、tc</td>
+<td>iproute2</td>
+<td>iproute、iproute-tc</td>
+</tr>
+<tr>
+<td>conntrack、iptables</td>
+<td>conntrack、iptables</td>
+<td>conntrack-tools、iptables 或 iptables-nft</td>
+</tr>
+<tr>
+<td>losetup、nsenter、mount</td>
+<td>mount、util-linux</td>
+<td>util-linux、util-linux-core</td>
+</tr>
+<tr>
+<td>modprobe、sysctl</td>
+<td>kmod、procps</td>
+<td>kmod、procps-ng</td>
+</tr>
+<tr>
+<td>useradd、cmp</td>
+<td>passwd、diffutils</td>
+<td>shadow-utils、diffutils</td>
+</tr>
+</tbody>
+</table>
+<p>预检不探测跨机网络，也不会实际加载模块或拉取镜像。还需核实节点时间同步、SSH 与防火墙规则，允许所有节点访问控制面的 TCP 6443 和自建仓库 TCP 5000、控制面访问各节点 TCP 10250、节点间双向 UDP 4789。自建仓库写入端仅监听 <code>127.0.0.1:5001</code>。部署前另行确认外部仓库的 TLS、认证与镜像权限。</p>
+<h2 id="p7-下载国内版制品">下载国内版制品</h2>
+<p>选择目标版本并生成完整离线包。需要 Kubernetes 1.32 时，将第一行改成 <code>version=v1.32.13</code>。</p>
+<pre><code class="language-sh">version=v1.33.13
+bundle=&quot;kubernetes-${version}-linux-amd64-cn.tar.gz&quot;
+deploy artifact export kubernetes@2.2.1-cn --repo team \
+  --version &quot;$version&quot; --platform linux/amd64 -o &quot;$bundle&quot; &amp;&amp;
+  deploy artifact verify &quot;$bundle&quot; --list
+</code></pre>
+<p>每个版本包含 8 个文件和 10 个容器镜像。若需先查看下载地址，可改用下面的流程。旧清单与旧离线包仍绑定原项目。需要将新动作一起打入离线包时，请用新版本生成清单并选择未占用的输出路径。</p>
+<pre><code class="language-sh">deploy artifact generate kubernetes@2.2.1-cn --repo team \
+  --version v1.33.13 --platform linux/amd64 -o manifest-cn.yaml
+deploy artifact export -f manifest-cn.yaml -o kubernetes-v1.33.13-linux-amd64-cn.tar.gz
+deploy artifact verify kubernetes-v1.33.13-linux-amd64-cn.tar.gz --list
+</code></pre>
+<h2 id="p7-国内版下载来源">国内版下载来源</h2>
+<table>
+<thead>
+<tr>
+<th>制品</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>kubeadm、kubectl、kubelet</td>
+<td>KubeKey 青云镜像</td>
+</tr>
+<tr>
+<td>containerd、runc、Distribution、CNI plugins</td>
+<td><a href="https://github.com/DaoCloud/public-binary-files-mirror">DaoCloud 文件镜像</a></td>
+</tr>
+<tr>
+<td>Calico 清单</td>
+<td><a href="https://gitee.com/mirrors/calico/raw/v3.31.7/manifests/calico.yaml">Gitee 镜像</a></td>
+</tr>
+<tr>
+<td>Calico 的三个镜像</td>
+<td><a href="https://github.com/DaoCloud/public-image-mirror">DaoCloud 容器镜像</a></td>
+</tr>
+<tr>
+<td>Kubernetes 核心镜像、etcd、CoreDNS、pause</td>
+<td>阿里云</td>
+</tr>
+</tbody>
+</table>
+<p>公共下载服务可能限流或跳转到其他域名。项目索引与项目文件仍由 GitHub Raw 提供。若联网机无法访问 GitHub Raw，可将本仓库复制到该机器，用 <code>deploy repo add localteam /opt/deploy-projects</code> 登记实际目录，并在上面的命令中使用 <code>--repo localteam</code>。</p></article>
+<article id="p8"><h1 id="p8-仓库索引">仓库索引</h1>
+<pre><code class="language-yaml">apiVersion: deploy.io/v1
+kind: ProjectRepository
+projects:
+    - name: kubernetes
+      version: 2.1.0
+      description: 单控制面 kubeadm 集群，使用 Calico VXLAN 并通过内网仓库交付
+      project_digest: 9771ab923f699cbc4350c0a081ce19c67f04795abefc18971d3ce9730f4ba53a
+    - name: kubernetes
+      version: 2.2.0
+      description: 单控制面 kubeadm 集群，Calico VXLAN，支持从 1.32.13 原地升级到 1.33.13
+      project_digest: 0278610f6e388a1358010f2090f0f6f93fba767bbb17a33f9c404946af097b31
+    - name: kubernetes
+      version: 2.2.0-cn
+      description: 国内加速源，单控制面 kubeadm 集群，Calico VXLAN，支持从 1.32.13 原地升级到 1.33.13
+      project_digest: febc8379ad08678eec9a12720d90ae65b46cca6af493e38fe533fd25cb0c595b
+    - name: kubernetes
+      version: 2.2.1-cn
+      description: 国内加速源，支持独立的安装前环境预检、单控制面 kubeadm 和 Calico VXLAN
+      project_digest: 77730f1d039050fefa1975f0985046a36e8d36705dbfb4fe934ed3a698c3d585
+
+</code></pre></article>
+<article id="p9"><h1 id="p9-项目声明">项目声明</h1>
+<pre><code class="language-yaml">apiVersion: deploy.io/v1
+kind: DeploymentProject
+metadata:
+  name: kubernetes
+  version: &quot;2.2.1-cn&quot;
+  description: 国内加速源，支持独立的安装前环境预检、单控制面 kubeadm 和 Calico VXLAN
+spec:
+  files:
+    - defaults/standard.yaml
+    - inventory/example.yaml
+    - artifacts/template.yaml
+    - versions/v1.32.13.yaml
+    - versions/v1.33.13.yaml
+    - playbooks/backup.yaml
+    - playbooks/upgrade.yaml
+    - playbooks/verify.yaml
+    - roles/transition/tasks/main.yml
+    - files/upgrade.py
+    - playbooks/registry.yaml
+    - playbooks/precheck.yaml
+    - files/precheck.sh
+    - playbooks/install.yaml
+    - playbooks/scale-out.yaml
+    - playbooks/retire.yaml
+    - playbooks/scale-in.yaml
+    - playbooks/status.yaml
+    - roles/preflight/tasks/main.yml
+    - roles/runtime/tasks/main.yml
+    - roles/registry/tasks/main.yml
+    - roles/publish/tasks/main.yml
+    - roles/pull/tasks/main.yml
+    - roles/prepare/tasks/main.yml
+    - roles/join/tasks/main.yml
+    - files/runtime.sh
+    - files/registry.sh
+    - files/image.sh
+    - files/kubelet.service
+    - templates/calico.yaml.j2
+    - templates/init.yaml.j2
+  versions:
+    default: v1.33.13
+    directory: versions
+    input: cluster.version
+  inventory:
+    template: inventory/example.yaml
+    groups:
+      control_plane: {minHosts: 1, maxHosts: 1}
+      workers: {minHosts: 1}
+      etcd: {minHosts: 1, maxHosts: 1}
+  profiles:
+    standard: {defaults: defaults/standard.yaml}
+  inputs:
+    - name: cluster
+      type: object
+      required: true
+      description: 集群名称和版本
+    - name: network
+      type: object
+      required: true
+      description: Calico VXLAN、Pod 和 Service 网段
+    - name: runtime
+      type: object
+      required: true
+      description: managed 安装 containerd，existing 要求预装并配置好 CRI
+    - name: registry
+      type: object
+      required: true
+      description: managed 自建内网仓库，existing 发布到已有仓库
+  artifacts:
+    template: artifacts/template.yaml
+  lifecycle:
+    create: install
+    transitions:
+      - from: v1.32.13
+        to: v1.33.13
+        strategy: inPlace
+        backup: backup
+        action: upgrade
+        verify: verify
+      - {from: v1.33.13, to: v1.32.13, strategy: deny}
+    groups:
+      workers: {onAdd: scale-out, onRemove: retire}
+  actions:
+    precheck:
+      description: 只读检查全体新装节点的系统、资源、网络、运行时与镜像仓库条件
+      playbook: playbooks/precheck.yaml
+      requires: []
+    registry: playbooks/registry.yaml
+    install: playbooks/install.yaml
+    backup:
+      description: 保存控制面 etcd 快照、配置、证书与每台节点的 kubelet 配置
+      playbook: playbooks/backup.yaml
+      requires: []
+    upgrade:
+      description: 先升级单控制面再逐台排空工作节点，升级期间 API 可能中断
+      playbook: playbooks/upgrade.yaml
+      destructive: true
+    verify:
+      description: 核对原节点身份、目标版本、可调度性及核心组件
+      playbook: playbooks/verify.yaml
+      requires: []
+    scale-out: playbooks/scale-out.yaml
+    retire:
+      playbook: playbooks/retire.yaml
+      requires: []
+      destructive: true
+    scale-in:
+      playbook: playbooks/scale-in.yaml
+      requires: []
+      destructive: true
+      inputs:
+        - {name: remove_worker, type: string, required: true}
+        - {name: remove_uid, type: string, required: true}
+    status:
+      playbook: playbooks/status.yaml
+      requires: []
+
+</code></pre></article>
+<article id="p10"><h1 id="p10-默认配置">默认配置</h1>
+<pre><code class="language-yaml">cluster:
+  name: lab
+  version: v1.33.13
+
+network:
+  plugin: calico
+  podCIDR: &quot;10.244.0.0/16&quot;
+  serviceCIDR: &quot;10.96.0.0/12&quot;
+
+runtime:
+  mode: managed
+
+registry:
+  mode: managed
+  address: &quot;192.0.2.10:5000/k8s&quot;
+  publish: true
+
+</code></pre></article>
+<article id="p11"><h1 id="p11-示例清单">示例清单</h1>
+<pre><code class="language-yaml">defaults:
+  connection: ssh
+  user: deployer
+  port: 22
+
+hosts:
+  master01: 192.0.2.10
+  worker01: 192.0.2.11
+  worker02: 192.0.2.12
+
+groups:
+  control_plane: [master01]
+  workers: [worker01, worker02]
+  etcd: [master01]
+
+</code></pre></article></main>
+<script>
+const side=document.querySelector('aside'),q=document.getElementById('q'),items=Array.from(document.querySelectorAll('nav a')),empty=document.getElementById('empty')
+function target(a){return document.getElementById(decodeURIComponent(a.hash.slice(1)))}
+const records=items.map(a=>{
+ const node=target(a);let t=a.textContent
+ if (a.classList.contains('item')){
+   let x=node.nextElementSibling
+   while(x&&!/^H[123]$/.test(x.tagName)){t+=' '+x.textContent;x=x.nextElementSibling}
+ }
+ return [a,t.toLowerCase()]
+})
+function filter(){
+ const tokens=q.value.toLowerCase().split(/\s+/)
+ for(const [a,t] of records)a.hidden=!tokens.every(s=>t.includes(s))
+ empty.hidden=items.some(a=>!a.hidden)
+}
+q.addEventListener('input',()=>{filter();side.classList.add('open')})
+q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=items.find(a=>!a.hidden);if(a)a.click();q.blur()}})
+document.addEventListener('keydown',e=>{
+ if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus();q.select()}
+ if(e.key==='Escape'){q.value='';filter();q.blur();side.classList.remove('open')}
+})
+function mark(){items.forEach(a=>a.classList.toggle('selected',a.hash===location.hash))}
+window.addEventListener('hashchange',mark);mark()
+document.querySelector('nav').addEventListener('click',()=>side.classList.remove('open'))
+document.getElementById('toggle').onclick=()=>side.classList.toggle('open')
+</script></body></html>
