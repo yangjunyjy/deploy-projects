@@ -1,0 +1,40 @@
+name: kubernetes-precheck
+plays:
+  - name: 检查新集群的控制面与工作节点
+    hosts: "control_plane,workers"
+    gather_facts: false
+    become: true
+    any_errors_fatal: false
+    rollback_on_failure: "false"
+    tasks:
+      - name: 汇总本机安装条件与修复建议
+        module: system.core.command
+        args:
+          script_file: files/precheck.sh
+          executable: /bin/bash
+          environment:
+            PRECHECK_REPORT_ONLY: "1"
+            NODE_NAME: "{{ inventory_hostname }}"
+            NODE_IP: "{{ ansible_host }}"
+            CONTROL_PLANE: "{{ groups['control_plane'] | join(',') }}"
+            ETCD_NODES: "{{ groups['etcd'] | join(',') }}"
+            WORKERS: "{{ groups['workers'] | join(',') }}"
+            MASTER_IP: "{{ hostvars['master01']['ansible_host'] | default('') }}"
+            CLUSTER_NAME: "{{ cluster.name }}"
+            K8S_VERSION: "{{ cluster.version }}"
+            NETWORK_PLUGIN: "{{ network.plugin }}"
+            POD_CIDR: "{{ network.podCIDR }}"
+            SERVICE_CIDR: "{{ network.serviceCIDR }}"
+            RUNTIME_MODE: "{{ runtime.mode }}"
+            REGISTRY_MODE: "{{ registry.mode }}"
+            REGISTRY_ADDRESS: "{{ registry.address }}"
+            REGISTRY_PUBLISH: "{{ registry.publish }}"
+        changed_when: false
+        register: report
+
+      - name: 核对节点预检结果
+        when: "'节点预检通过' not in report.stdout"
+        module: system.core.command
+        args:
+          argv: [/bin/bash, -c, 'echo "预检未通过，请查看本机报告" >&2; exit 1']
+        changed_when: false

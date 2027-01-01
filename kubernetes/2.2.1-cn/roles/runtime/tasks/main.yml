@@ -1,0 +1,29 @@
+- name: 准备尚未注册的节点运行时
+  when: "inventory_hostname in groups['control_plane'] or (member.rc == 0 and (member.stdout | trim) == '')"
+  block:
+    - name: 仅在托管运行时模式传输 containerd 和 runc
+      when: "runtime.mode == 'managed'"
+      module: system.core.copy
+      args:
+        src: "artifact://pkg/{{ item }}"
+        dest: "/opt/deploy-k8s/{{ item }}"
+        mode: "0600"
+      loop: [containerd.tar.gz, runc]
+
+    - name: 分发运行时配置脚本和镜像工具
+      module: system.core.copy
+      args:
+        src: "files/{{ item }}"
+        dest: "/opt/deploy-k8s/{{ item }}"
+        mode: "0700"
+      loop: [runtime.sh, image.sh]
+
+    - name: 准备内核网络和 containerd，检查 CRI 及沙箱镜像配置
+      module: system.core.command
+      args:
+        argv:
+          - /bin/bash
+          - /opt/deploy-k8s/runtime.sh
+          - "{{ runtime.mode }}"
+          - "{{ registry.address }}"
+          - "{{ deploy_image_targets.pause }}"

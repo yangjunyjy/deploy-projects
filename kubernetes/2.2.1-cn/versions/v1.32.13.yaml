@@ -1,0 +1,78 @@
+version: v1.32.13
+components:
+  etcd: 3.5.24-0
+  coredns: v1.11.3
+  pause: '3.10'
+  calico: v3.31.7
+  registry: v3.1.5
+  cni_plugins: v1.7.1
+  containerd: v1.7.36
+  runc: v1.6.1
+
+# 固定 Linux amd64 的下载地址与文件 SHA-256。
+binaries:
+  kubeadm:
+    linux_amd64:
+      url: https://kubekey.pek3b.qingstor.com/dl.k8s.io/release/v1.32.13/bin/linux/amd64/kubeadm
+      sha256: 9060bc1257ac219cab0a91d66842cac5b9213f5c3159a5cf4aea674e73edd05c
+  kubelet:
+    linux_amd64:
+      url: https://kubekey.pek3b.qingstor.com/dl.k8s.io/release/v1.32.13/bin/linux/amd64/kubelet
+      sha256: 4bc04c3f50725fa29ac9f0626c553941cfe07d128b3a313b7f5d176b07ab786e
+  kubectl:
+    linux_amd64:
+      url: https://kubekey.pek3b.qingstor.com/dl.k8s.io/release/v1.32.13/bin/linux/amd64/kubectl
+      sha256: db2ae479a63f3665d7f704ab18c0d4d4050144237980763221835b7305703c4c
+  containerd:
+    linux_amd64:
+      url: https://files.m.daocloud.io/github.com/containerd/containerd/releases/download/v1.7.36/containerd-1.7.36-linux-amd64.tar.gz
+      sha256: 8397454e64fe81d893d26e10f8e393810c15c8ce5b50f6d34bbf1a4d87bfa023
+  runc:
+    linux_amd64:
+      url: https://files.m.daocloud.io/github.com/opencontainers/runc/releases/download/v1.6.1/runc.amd64
+      sha256: 6365b6142b042ad76e8bee7e9d2e55713f6ff67e7a764590257fc70b1a63fac8
+  registry:
+    linux_amd64:
+      url: https://files.m.daocloud.io/github.com/distribution/distribution/releases/download/v3.1.5/registry_3.1.5_linux_amd64.tar.gz
+      sha256: 7f3a513972b879e16d3dda6f95699b71504c953f27516894c76c025472c1808b
+  cni_plugins:
+    linux_amd64:
+      url: https://files.m.daocloud.io/github.com/containernetworking/plugins/releases/download/v1.7.1/cni-plugins-linux-amd64-v1.7.1.tgz
+      sha256: 1a28a0506bfe5bcdc981caf1a49eeab7e72da8321f1119b7be85f22621013098
+  cni:
+    linux_amd64:
+      url: https://gitee.com/mirrors/calico/raw/v3.31.7/manifests/calico.yaml
+      sha256: d6d8a489a4ed8e5b8efd8b339047b496ca657b55ee2e3618e791507b0a853e8d
+
+# digest 绑定源仓库的镜像索引。Kubernetes 核心镜像的 amd64 清单与上游一致。
+images:
+  kube_apiserver:
+    source: registry.aliyuncs.com/google_containers/kube-apiserver
+    digest: sha256:dc9ce8849bcb4afb8c4ce4314c7f0645a224a33fdcd0b5dd5ebf6ed102aa8924
+  kube_controller_manager:
+    source: registry.aliyuncs.com/google_containers/kube-controller-manager
+    digest: sha256:7d9d5b15100da0c958d9cd068c5b999eb1d3c5896bd05bb3d243b1989c958692
+  kube_scheduler:
+    source: registry.aliyuncs.com/google_containers/kube-scheduler
+    digest: sha256:ba1e1424eb7071641ca08b14cfeda5e90e63a2f2e9703a6c58fe8756a18d3e97
+  kube_proxy:
+    source: registry.aliyuncs.com/google_containers/kube-proxy
+    digest: sha256:cdaea9f81cec18e8eb0b11bd87e5f39c713973580a7ab19f9ddec40d9909d0e6
+  pause:
+    source: registry.aliyuncs.com/google_containers/pause
+    digest: sha256:0ca1162b75bf9fc55c4cac99a1ff06f7095c881d5c07acfa07c853e72225c36f
+  etcd:
+    source: registry.aliyuncs.com/google_containers/etcd
+    digest: sha256:8fd1ddb270d6bc721dac202d9f2536c926415feee3170c1f3ba7dc3f726ab8fb
+  coredns:
+    source: registry.aliyuncs.com/google_containers/coredns
+    digest: sha256:6662e5928ea0c1471d663f224875fd824af6c772a1b959f8e7a5eef1dacad898
+  calico_cni:
+    source: m.daocloud.io/quay.io/calico/cni
+    digest: sha256:22d9307335b89f759de5a9a76dc6c0dfb0ca83cc4ca6eeae6d3960ce8d4a2b69
+  calico_node:
+    source: m.daocloud.io/quay.io/calico/node
+    digest: sha256:dc2697811e14ff3a26bf1129daa8e9b48fc8bc5ae9fa92cd9e2aefe138873bad
+  calico_kube_controllers:
+    source: m.daocloud.io/quay.io/calico/kube-controllers
+    digest: sha256:948db31bfcdcfae9fa3cc3f1b466cc157223406980edd35b5a7bdd2892a16081

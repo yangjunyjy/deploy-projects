@@ -1,0 +1,104 @@
+name: kubernetes-upgrade
+plays:
+  - name: 在触碰控制面前校验所有节点的备份及目标二进制
+    hosts: "control_plane,workers"
+    gather_facts: false
+    become: true
+    any_errors_fatal: true
+    rollback_on_failure: "false"
+    roles: [transition]
+    tasks:
+      - name: 暂存本次升级的命令文件，保留正在使用的版本
+        module: system.core.copy
+        args:
+          src: "artifact://pkg/{{ item }}"
+          dest: "/opt/deploy-k8s/upgrade-{{ item }}"
+          mode: "0700"
+        loop: [kubeadm, kubelet, kubectl]
+
+      - name: 核对备份摘要、当前节点、升级进度和暂存版本
+        module: system.core.command
+        args:
+          argv: [python3, -I, /opt/deploy-k8s/upgrade.py, prepare, "{{ deploy_transition.backup_id }}", "{{ inventory_hostname }}", "{{ ansible_host }}"]
+        changed_when: false
+
+      - name: 分发锁定版本的镜像工具
+        module: system.core.copy
+        args: {src: files/image.sh, dest: /opt/deploy-k8s/image.sh, mode: "0700"}
+
+  - name: 复用原有仓库，按发布策略上传镜像
+    hosts: control_plane
+    gather_facts: false
+    become: true
+    any_errors_fatal: true
+    rollback_on_failure: "false"
+    roles: [publish]
+
+  - name: 在所有节点拉取并核验锁定镜像
+    hosts: "control_plane,workers"
+    gather_facts: false
+    become: true
+    any_errors_fatal: true
+    rollback_on_failure: "false"
+    roles: [pull]
+
+  - name: 先更新单控制面，再排空并更新它的 kubelet
+    hosts: control_plane
+    gather_facts: false
+    become: true
+    any_errors_fatal: true
+    rollback_on_failure: "false"
+    tasks:
+      - name: 检查 kubeadm 计划并原地应用目标版本
+        module: system.core.command
+        args:
+          argv: [python3, -I, /opt/deploy-k8s/upgrade.py, control, "{{ deploy_transition.backup_id }}", "{{ inventory_hostname }}", "{{ ansible_host }}"]
+
+      - name: 排空控制面上的普通工作负载
+        module: system.core.command
+        args: &drain
+          argv: [python3, -I, /opt/deploy-k8s/upgrade.py, drain, "{{ deploy_transition.backup_id }}", "{{ inventory_hostname }}", "{{ ansible_host }}"]
+
+      - name: 切换控制面的节点程序并重启 kubelet
+        module: system.core.command
+        args: &activate
+          argv: [python3, -I, /opt/deploy-k8s/upgrade.py, activate, "{{ deploy_transition.backup_id }}", "{{ inventory_hostname }}", "{{ ansible_host }}"]
+
+      - name: 控制面节点恢复就绪后再开放调度
+        module: system.core.command
+        args: &finish
+          argv: [python3, -I, /opt/deploy-k8s/upgrade.py, finish, "{{ deploy_transition.backup_id }}", "{{ inventory_hostname }}", "{{ ansible_host }}"]
+
+  - name: 一次只处理一台工作节点，失败时保留进度并停止
+    hosts: workers
+    gather_facts: false
+    become: true
+    serial: 1
+    any_errors_fatal: true
+    rollback_on_failure: "false"
+    tasks:
+      - name: 从控制面复核原节点身份和目标版本
+        delegate_to: master01
+        module: system.core.command
+        args:
+          argv: [python3, -I, /opt/deploy-k8s/upgrade.py, identity, "{{ deploy_transition.backup_id }}", "{{ inventory_hostname }}", "{{ ansible_host }}", "{{ deploy_transition.phase }}"]
+        changed_when: false
+
+      - name: 使用新 kubeadm 更新该节点的 kubelet 配置
+        module: system.core.command
+        args:
+          argv: [python3, -I, /opt/deploy-k8s/upgrade.py, worker, "{{ deploy_transition.backup_id }}", "{{ inventory_hostname }}", "{{ ansible_host }}"]
+
+      - name: 检查剩余工作节点，遵守驱逐预算并排空目标
+        delegate_to: master01
+        module: system.core.command
+        args: *drain
+
+      - name: 切换工作节点程序并重启 kubelet
+        module: system.core.command
+        args: *activate
+
+      - name: 从控制面复核版本与就绪状态并恢复调度
+        delegate_to: master01
+        module: system.core.command
+        args: *finish

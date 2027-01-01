@@ -1,0 +1,110 @@
+# 与 preflight 在同一个 Play 内使用，读取该工作节点的 member 查询结果。
+- name: 为未注册节点签发、交付并撤销一次入群凭据
+  when: "member.rc == 0 and (member.stdout | trim) == ''"
+  delegate_to: master01
+  module: system.core.credential_delivery
+  args:
+    timeout: 300
+    issue_argv:
+      - /bin/bash
+      - -c
+      - |
+        set -euo pipefail
+        set +ax
+        export LC_ALL=C
+        node=$1
+        [[ $node =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]
+        admin=/etc/kubernetes/admin.conf
+        # 准备可能耗时。签发前再次确认 Node 不存在，查询失败则退出。
+        member=$(kubectl --kubeconfig="$admin" get "node/$node" --ignore-not-found -o name)
+        [[ -z $member ]]
+        server=$(kubectl --kubeconfig="$admin" config view --minify -o 'jsonpath={.clusters[0].cluster.server}')
+        [[ $server =~ ^https://([a-zA-Z0-9.-]+:[0-9]{1,5})$ ]]
+        endpoint=${BASH_REMATCH[1]}
+        digest=$(openssl x509 -in /etc/kubernetes/pki/ca.crt -pubkey -noout |
+          openssl pkey -pubin -outform DER | sha256sum | cut -d ' ' -f1)
+        [[ $digest =~ ^[0-9a-f]{64}$ ]]
+        unset token
+        token=
+        revoke() {
+          rc=$?
+          trap - EXIT
+          if [[ $token =~ ^([a-z0-9]{6})\.[a-z0-9]{16}$ ]]; then
+            timeout -k 2s 12s kubeadm token delete --kubeconfig="$admin" "${BASH_REMATCH[1]}" >/dev/null || rc=1
+          fi
+          exit "$rc"
+        }
+        trap revoke EXIT
+        trap 'exit 1' HUP INT TERM PIPE
+        token=$(kubeadm token create --kubeconfig="$admin" --ttl=10m)
+        [[ $token =~ ^[a-z0-9]{6}\.[a-z0-9]{16}$ ]]
+        # 内建 printf 直接写入专用管道，令牌不出现在外部程序参数中。
+        builtin printf '%s\n' \
+          'apiVersion: kubeadm.k8s.io/v1beta4' 'kind: JoinConfiguration' \
+          'nodeRegistration:' "  name: \"$node\"" \
+          '  criSocket: unix:///run/containerd/containerd.sock' '  imagePullPolicy: Never' \
+          'discovery:' '  bootstrapToken:' "    apiServerEndpoint: \"$endpoint\"" \
+          "    caCertHashes: [\"sha256:$digest\"]" "    token: \"$token\""
+        builtin printf '\0'
+        # 接收端退出后控制端关闭输入。断链和超时也会触发 EXIT。
+        rc=0
+        IFS= read -r -t 310 _ || rc=$?
+        [[ $rc == 1 ]]
+      - issue
+      - "{{ inventory_hostname }}"
+
+    consume_argv:
+      - /bin/bash
+      - -c
+      - |
+        set -euo pipefail
+        set +ax
+        umask 077
+        [[ ! -e /etc/kubernetes/kubelet.conf && ! -e /etc/kubernetes/admin.conf ]]
+        bootstrap=/etc/kubernetes/bootstrap-kubelet.conf
+        [[ ! -e $bootstrap && ! -L $bootstrap ]]
+        dir=$(mktemp -d /run/deploy-join.XXXXXXXX)
+        cleanup() {
+          rc=$?
+          trap - EXIT
+          rm -f -- "$dir/join.yaml" && rmdir -- "$dir" || rc=1
+          # kubeadm 可能在注册失败后留下引导文件。只清理包含本次令牌的文件。
+          if [[ -e $bootstrap || -L $bootstrap ]]; then
+            if [[ -f $bootstrap && ! -L $bootstrap ]] && awk '
+              $1 == "token:" {
+                gsub(/"/, "", $2)
+                if (NR == FNR) token=$2
+                else if (token != "" && token == $2) same=1
+              }
+              END {exit !same}
+            ' /proc/self/fd/3 "$bootstrap"; then
+              rm -- "$bootstrap" || rc=1
+            else
+              rc=1
+            fi
+          fi
+          exit "$rc"
+        }
+        trap cleanup EXIT
+        trap 'exit 1' HUP INT TERM PIPE
+        cat > "$dir/join.yaml"
+        chmod 0600 "$dir/join.yaml"
+        # 仅保留打开的文件描述符。即使 join 中断，也没有可复用的配置路径。
+        exec 3< "$dir/join.yaml"
+        rm -- "$dir/join.yaml"
+        timeout -k 5s 240s kubeadm join --config /proc/self/fd/3
+
+- name: 在控制面等待同名 Node 就绪
+  delegate_to: master01
+  module: system.core.command
+  args:
+    argv: [kubectl, --kubeconfig=/etc/kubernetes/admin.conf, wait, "--for=condition=Ready", "node/{{ inventory_hostname }}", --timeout=180s]
+  changed_when: false
+
+- name: 核对单网卡节点的实际内网地址
+  delegate_to: master01
+  module: system.core.command
+  args:
+    argv: [kubectl, --kubeconfig=/etc/kubernetes/admin.conf, get, "node/{{ inventory_hostname }}", -o, 'jsonpath={.status.addresses[?(@.type=="InternalIP")].address}']
+  failed_when: "failed or rc != 0 or (stdout | trim) != ansible_host"
+  changed_when: false

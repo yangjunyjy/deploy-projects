@@ -1,0 +1,26 @@
+- name: 确认升级路径、节点别名、单控制面拓扑和受管目录
+  module: system.core.command
+  args:
+    argv:
+      - /bin/bash
+      - -c
+      - |
+        set -euo pipefail
+        [[ $EUID == 0 && $(uname -sm) == "Linux x86_64" && $(hostname -s) == "$1" ]]
+        [[ -d /opt/deploy-k8s && ! -L /opt/deploy-k8s && $(stat -c '%u:%a' /opt/deploy-k8s) == '0:700' ]]
+        python3 -I -c 'import sys; sys.exit(sys.version_info < (3, 8))'
+      - check-node
+      - "{{ inventory_hostname }}"
+  failed_when: >-
+    failed or rc != 0 or deploy_transition.from != 'v1.32.13'
+    or ((deploy_transition.to != 'v1.33.13' or deploy_transition.strategy != 'inPlace')
+        and (deploy_transition.phase != 'backup' or deploy_transition.to != 'v1.32.13'))
+    or network.plugin != 'calico'
+    or (groups['control_plane'] | length) != 1 or 'master01' not in groups['control_plane']
+    or (groups['etcd'] | length) != 1 or 'master01' not in groups['etcd']
+    or 'master01' in groups['workers']
+  changed_when: false
+
+- name: 分发本版升级检查与备份工具
+  module: system.core.copy
+  args: {src: files/upgrade.py, dest: /opt/deploy-k8s/upgrade.py, mode: "0700"}
